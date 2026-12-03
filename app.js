@@ -1,10 +1,9 @@
 (function(){
-  var VERSION='0.6.1';
+  var VERSION='0.6.2';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
 
-  // Единый форматтер дат: "3 декабря 2026"
   var dateFormatter = new Intl.DateTimeFormat('ru-RU', {
     day: 'numeric',
     month: 'long',
@@ -22,16 +21,16 @@
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   }
 
-  // Теперь везде используется этот форматтер
   function humanDate(s){
     var p=String(s).split('-');
     if(p.length!==3){return String(s);}
-    var d = new Date(Number(p), Number(p)-1, Number(p));
-    // Проверка на валидность даты (защита от 31 февраля и т.п.)
+    // new Date(year, monthIndex, day) — месяц с 0
+    var d = new Date(Number(p), Number(p)-1, Number(p)); [1](https://sky.pro/wiki/javascript/instrumenty-dlya-otladki-veb-prilozhenij/)[2](https://www.vbr.ru/otvety/lichnye-finansy/pocemy-ne-rabotaet-vase-prilojenie-/)
     if (isNaN(d.getTime())) return String(s);
     return dateFormatter.format(d);
   }
 
+  // Ставим сегодняшнюю дату в поле ввода
   el('date').value=localDate(today);
   el('month').value=localDate(today).slice(0,7);
 
@@ -39,13 +38,19 @@
   var records=;
   try{
     var stored=localStorage.getItem(KEY);
-    if(stored){records=JSON.parse(stored);}
-    if(!Array.isArray(records)){records=;}
-  }catch(e){records=;}
+    if(stored){
+      var parsed=JSON.parse(stored);
+      if(Array.isArray(parsed)){
+        records=parsed;
+      }
+    }
+  }catch(e){
+    records=;
+  }
 
   function persist(){
     try{localStorage.setItem(KEY,JSON.stringify(records));}
-    catch(e){el('message').textContent='Не удалось сохранить локально. Скачай резервную копию.';}
+    catch(e){el('message').textContent='Не удалось сохранить локально.';}
   }
 
   function safe(s){
@@ -99,11 +104,11 @@
     var s=String(v);
     if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);
     var m=s.match(/^(\d{2})\.(\d{2})\.(\d{4})/);
-    if(m)return m+'-'+m+'-'+m;
+    if(m)return m+'-'+m+'-'+m; [3](https://webapps.stackexchange.com/questions/118688/how-to-format-the-time-in-this-google-apps-script)[2](https://www.vbr.ru/otvety/lichnye-finansy/pocemy-ne-rabotaet-vase-prilojenie-/)[1](https://sky.pro/wiki/javascript/instrumenty-dlya-otladki-veb-prilozhenij/)
     m=s.match(/[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?/);
     if(m){
-      var mo=MONTHS_EN[m.toLowerCase()];
-      if(mo)return (m||String(new Date().getFullYear()))+'-'+String(mo).padStart(2,'0')+'-'+String(Number(m)).padStart(2,'0');
+      var mo=MONTHS_EN[m.toLowerCase()]; [1](https://sky.pro/wiki/javascript/instrumenty-dlya-otladki-veb-prilozhenij/)
+      if(mo)return (m||String(new Date().getFullYear()))+'-'+String(mo).padStart(2,'0')+'-'+String(Number(m)).padStart(2,'0'); [3](https://webapps.stackexchange.com/questions/118688/how-to-format-the-time-in-this-google-apps-script)[2](https://www.vbr.ru/otvety/lichnye-finansy/pocemy-ne-rabotaet-vase-prilojenie-/)
     }
     return s.slice(0,10);
   }
@@ -149,7 +154,6 @@
         records=fresh;
         persist();
         render();
-        // Сообщение теперь видно под формой добавления
         el('message').textContent='Загружено из таблицы: '+fresh.length+' записей.';
       })
       .catch(function(){
@@ -216,182 +220,157 @@
     var html='';
     var currentDay=null;
     list.forEach(function(r){
-      if(r.date!==currentDay){
-        currentDay=r.date;
-        var ds=daySums[r.date]||0;
-        var pillCls=ds>5000?'p-red':(ds>1000?'p-yellow':'p-green');
-        html+='<div class="day-head"><span class="day-date">'+safe(humanDate(r.date))+'</span>'
-          +'<span class="day-pill '+pillCls+'">Расходы: '+money(ds)+'</span></div>';
+      var day=r.date.slice(0,10);
+      if(day!==currentDay){
+        currentDay=day;
+        html+='<div class="day-head"><span class="day-date">'+humanDate(day)+'</span><span class="day-pill '+
+          (r.kind==='income'?'p-green':(r.kind==='saving'?'p-yellow':'p-red'))+
+          '">'+kindWord(r.kind)+'</span></div>';
       }
-      var label=r.kind==='income'?'Доход':(r.kind==='saving'?'Подушка безопасности':'Расход');
-      var sign=r.kind==='expense'?'−':'+';
-      html+='<div class="entry"><div class="row">'
-        +'<div style="min-width:0"><div class="entry-title">'+safe(r.category)+(r.note?' — '+safe(r.note):'')+'</div>'
-        +'<div class="entry-meta">'+safe(humanDate(r.date))+' · '+label+'</div></div>'
-        +'<div class="row"><span class="amount">'+sign+money(r.amount)+'</span>'
-        +'<button class="btn-edit" type="button" data-edit="'+r.id+'">✎</button>'
-        +'<button class="btn-danger" type="button" data-del="'+r.id+'">Удалить</button></div>'
-        +'</div></div>';
+      html+='<div class="entry"><div class="entry-title">'+safe(r.category||'Без категории')+(r.note?' <span class="muted">('+safe(r.note)+')</span>':'')+'</div>'+
+        '<div class="entry-meta"><span class="amount">'+money(r.amount)+'</span> · '+humanDate(r.date)+'</div>'+
+        '<div class="actions"><button class="btn-edit" type="button" data-id="'+r.id+'">Изменить</button> <button class="btn-danger" type="button" data-id="'+r.id+'">Удалить</button></div></div>';
     });
     el('entries').innerHTML=html;
+
+    // Привязываем обработчики к кнопкам (если они уже есть — можно вынести в отдельный init)
+    var editBtns=el('entries').querySelectorAll('.btn-edit');
+    editBtns.forEach(function(b){b.addEventListener('click',function(){editRecord(this.getAttribute('data-id'));},false);});
+    var delBtns=el('entries').querySelectorAll('.btn-danger');
+    delBtns.forEach(function(b){b.addEventListener('click',function(){deleteRecord(this.getAttribute('data-id'));},false);});
   }
 
-  el('form').addEventListener('submit',function(e){
-    e.preventDefault();
-    var amount=Number(el('amount').value);
-    if(!Number.isFinite(amount)||amount<=0){
-      el('message').textContent='Введи сумму больше нуля.';
-      return;
-    }
-    var kind=el('kind').value;
-    var category=el('category').value;
-    if(kind==='saving'){category='—';}
-    var rec={
-      id:Date.now()+Math.floor(Math.random()*1000),
-      date:el('date').value,
-      kind:kind,
-      category:category,
-      amount:amount,
-      note:el('note').value.trim()
-    };
-    records.push(rec);
-    persist();
-    el('month').value=rec.date.slice(0,7);
-    render();
-    sendToSheet(rec);
-    el('amount').value='';
-    el('note').value='';
-  });
-
-  el('entries').addEventListener('click',function(e){
-    var d=e.target.closest('[data-del]');
-    if(d){
-      var id=Number(d.getAttribute('data-del'));
-      var idx=-1;
-      for(var i=0;i<records.length;i++){if(Number(records[i].id)===id){idx=i;break;}}
-      if(idx<0){return;}
-      sendDelete(records[idx]);
-      records.splice(idx,1);
-      persist();
-      render();
-      el('message').textContent='Запись удалена на устройстве и в таблице.';
-      return;
-    }
-    var b=e.target.closest('[data-edit]');
-    if(!b){return;}
-    var rec=null;
-    for(var j=0;j<records.length;j++){if(Number(records[j].id)===Number(b.getAttribute('data-edit'))){rec=records[j];break;}}
-    if(!rec){return;}
-    editingId=rec.id;
-    el('editId').value=rec.id;
-    el('editDate').value=rec.date;
-    el('editKind').value=rec.kind;
-    fillEditCategories(rec.kind,rec.category);
-    el('editAmount').value=rec.amount;
-    el('editNote').value=rec.note||'';
+  function editRecord(id){
+    var r=records.find(function(x){return x.id==id;});
+    if(!r){return;}
+    editingId=r.id;
+    el('editId').value=r.id;
+    el('editDate').value=r.date;
+    el('editKind').value=r.kind;
+    updateEditCategory(r.kind,r.category);
+    el('editAmount').value=r.amount;
+    el('editNote').value=r.note||'';
     el('editPanel').style.display='block';
-    el('editPanel').scrollIntoView({behavior:'smooth',block:'start'});
-  });
+  }
 
-  function fillEditCategories(kind,selected){
+  function updateEditCategory(kind,selected){
     var sel=el('editCategory');
     if(kind==='saving'){
       sel.innerHTML='<option value="—">—</option>';
       sel.disabled=true;
-    }else{
-      var list=(kind==='income')?CATS_INCOME:CATS_EXPENSE;
-      sel.innerHTML=list.map(function(c){return '<option value="'+c+'">'+safe(c)+'</option>';}).join('');
-      sel.disabled=false;
-      if(selected&&selected!=='—'&&list.indexOf(selected)<0){
-        sel.insertAdjacentHTML('afterbegin','<option value="'+safe(selected)+'">'+safe(selected)+'</option>');
-      }
+      return;
     }
-    if(selected){sel.value=selected;}
+    var list=(kind==='income')?CATS_INCOME:CATS_EXPENSE;
+    sel.innerHTML=list.map(function(c){
+      var selAttr=c===selected?' selected':'';
+      return '<option value="'+c+'"'+selAttr+'>'+safe(c)+'</option>';
+    }).join('');
+    sel.disabled=false;
   }
 
-  el('editKind').addEventListener('change',function(){fillEditCategories(el('editKind').value,'');});
+  function deleteRecord(id){
+    if(!confirm('Удалить эту запись?'))return;
+    var idx=records.findIndex(function(x){return x.id==id;});
+    if(idx===-1){return;}
+    var r=records[idx];
+    sendDelete(r);
+    records.splice(idx,1);
+    persist();
+    render();
+    el('message').textContent='Запись удалена.';
+  }
+
+  el('form').addEventListener('submit',function(e){
+    e.preventDefault();
+    var date=el('date').value;
+    var kind=el('kind').value;
+    var category=el('category').value;
+    var amount=Number(el('amount').value);
+    var note=el('note').value.trim();
+    if(!date||!kind||!amount||amount<=0){return;}
+    var r={
+      id:Date.now(),
+      date:date,
+      kind:kind,
+      category:category,
+      amount:amount,
+      note:note
+    };
+    records.push(r);
+    persist();
+    sendToSheet(r);
+    render();
+    el('message').textContent='Запись добавлена.';
+    el('form').reset();
+    el('date').value=localDate(today);
+  });
 
   el('editForm').addEventListener('submit',function(e){
     e.preventDefault();
-    var idx=-1;
-    for(var i=0;i<records.length;i++){if(records[i].id===editingId){idx=i;break;}}
-    if(idx<0){el('editPanel').style.display='none';return;}
-    var amount=Number(el('editAmount').value);
-    if(!Number.isFinite(amount)||amount<=0){
-      el('message').textContent='Введи сумму больше нуля.';
-      return;
-    }
-    var kind=el('editKind').value;
-    var category=el('editCategory').value;
-    if(kind==='saving'){category='—';}
-    var rec=records[idx];
-    rec.date=el('editDate').value;
-    rec.kind=kind;
-    rec.category=category;
-    rec.amount=amount;
-    rec.note=el('editNote').value.trim();
+    if(!editingId){return;}
+    var r=records.find(function(x){return x.id==editingId;});
+    if(!r){return;}
+    r.date=el('editDate').value;
+    r.kind=el('editKind').value;
+    r.category=el('editCategory').value;
+    r.amount=Number(el('editAmount').value);
+    r.note=el('editNote').value.trim();
     persist();
-    el('month').value=rec.date.slice(0,7);
+    sendUpdate(r);
     render();
-    sendUpdate(rec);
+    el('message').textContent='Запись обновлена.';
     el('editPanel').style.display='none';
-    el('message').textContent='Запись обновлена на устройстве и в таблице.';
   });
 
-  el('editCancel').addEventListener('click',function(){el('editPanel').style.display='none';});
-
-  el('month').addEventListener('change',render);
-  el('filterKind').addEventListener('change',render);
-  el('filterCategory').addEventListener('change',render);
+  el('editCancel').addEventListener('click',function(){
+    el('editPanel').style.display='none';
+  });
 
   el('sync').addEventListener('click',function(){loadFromSheet(false);});
-
-  function download(name,content,type){
-    var blob=new Blob([content],{type:type});
+  el('export').addEventListener('click',function(){
+    var csv='id,date,kind,category,amount,note\n';
+    records.forEach(function(r){
+      csv+=r.id+','+r.date+','+r.kind+',"'+r.category.replace(/"/g,'""')+'",'+r.amount+',"'+(r.note||'').replace(/"/g,'""")+'"\n';
+    });
+    var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
     var url=URL.createObjectURL(blob);
     var a=document.createElement('a');
     a.href=url;
-    a.download=name;
+    a.download='finances-export.csv';
     a.click();
-    setTimeout(function(){URL.revokeObjectURL(url);},1000);
-  }
-
-  el('backup').addEventListener('click',function(){
-    download('moi-rashody-backup.json',JSON.stringify(records,null,2),'application/json');
   });
 
-  el('export').addEventListener('click',function(){
-    var m=el('month').value;
-    var rows=[['Дата','Тип','Категория','Сумма','Комментарий']];
-    records.filter(function(r){return r.date.slice(0,7)===m;}).forEach(function(r){
-      rows.push([r.date,r.kind,r.category,r.amount,r.note||'']);
-    });
-    var csv='\uFEFF'+rows.map(function(row){
-      return row.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(';');
-    }).join('\n');
-    download('rashody-'+m+'.csv',csv,'text/csv;charset=utf-8');
+  el('backup').addEventListener('click',function(){
+    var blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json'});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;
+    a.download='finances-backup.json';
+    a.click();
   });
 
   el('restore').addEventListener('change',function(e){
-    var f=e.target.files;
-    if(!f){return;}
-    f.text().then(function(text){
-      var data=JSON.parse(text);
-      if(!Array.isArray(data)){throw new Error('bad');}
-      records=data.map(function(r){
-        return {id:Number(r.id)||Date.now()+Math.random(),date:normDateStr(r.date),kind:r.kind,category:r.category,amount:Number(r.amount),note:r.note||''};
-      });
-      persist();
-      render();
-      el('message').textContent='Резервная копия восстановлена.';
-    }).catch(function(){
-      el('message').textContent='Не получилось прочитать файл резервной копии.';
-    });
-    e.target.value='';
+    var file=e.target.files;
+    if(!file){return;}
+    var reader=new FileReader();
+    reader.onload=function(ev){
+      try{
+        var data=JSON.parse(ev.target.result);
+        if(Array.isArray(data)){
+          records=data;
+          persist();
+          render();
+          el('message').textContent='Резервная копия восстановлена.';
+        }else{
+          el('message').textContent='Ошибка: файл не содержит массив записей.';
+        }
+      }catch(ex){
+        el('message').textContent='Ошибка при чтении файла: '+ex.message;
+      }
+    };
+    reader.readAsText(file);
   });
 
-  updateCategories();
   fillFilterCategories();
   render();
-  loadFromSheet(true);
 })();
