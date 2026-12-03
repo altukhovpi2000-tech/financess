@@ -40,6 +40,7 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .row>*{min-width:0}
 .muted{color:#70766e;font-size:13px}
+.date-human{font-size:13px;color:#686d66;margin-top:4px}
 .filters{display:flex;gap:10px;margin-top:12px}
 .filters select{min-height:44px}
 .day-head{display:flex;justify-content:space-between;align-items:center;margin:14px 0 2px;padding-bottom:4px;border-bottom:1px solid #e5e7e1}
@@ -82,6 +83,7 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
   <form id="form">
     <label for="date">Дата</label>
     <input id="date" type="date" required>
+    <div class="date-human" id="dateHuman"></div>
 
     <label for="kind">Тип записи</label>
     <select id="kind">
@@ -111,9 +113,8 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
     <input id="note" type="text" maxlength="90" placeholder="Например, продукты на неделю">
 
     <button class="btn-primary" type="submit">Сохранить запись</button>
-    <!-- Сообщение перенесено сюда -->
-    <div id="message" aria-live="polite"></div>
   </form>
+  <div id="message" aria-live="polite"></div>
 </section>
 
 <section class="panel" id="editPanel" style="display:none">
@@ -122,6 +123,7 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
     <input type="hidden" id="editId">
     <label for="editDate">Дата</label>
     <input id="editDate" type="date" required>
+    <div class="date-human" id="editDateHuman"></div>
 
     <label for="editKind">Тип записи</label>
     <select id="editKind">
@@ -170,8 +172,8 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
   <p class="muted" style="margin-bottom:0">Записи хранятся на устройстве и дублируются в Google Таблицу «Финансы». Отчёт строится скриптом make_expenses.py.</p>
 </section>
 
-<p class="version">версия 0.6.2 — GitHub Pages</p>
+<p class="version">версия 0.6.3 — GitHub Pages</p>
 
-<script src="app.js?v=0.6.2"></script>
+<script src="app.js?v=0.6.3"></script>
 </body>
 </html>
