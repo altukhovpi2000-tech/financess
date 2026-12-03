@@ -1,5 +1,6 @@
 (function(){
-  var VERSION='0.5.9';
+  var VERSION='0.6.0';
+  // ВСТАВЬ СЮДА СВОЙ URL ИЗ DEPLOY В APPS SCRIPT
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -18,23 +19,22 @@
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   }
 
-  // «2026-11-21» -> «21 ноября 2026»
   function humanDate(s){
     var p=String(s).split('-');
     if(p.length!==3){return String(s);}
-    return Number(p[2])+' '+MONTHS[Number(p[1])-1]+' '+p[0];
+    return Number(p)+' '+MONTHS[Number(p)-1]+' '+p;
   }
 
   el('date').value=localDate(today);
   el('month').value=localDate(today).slice(0,7);
 
   var editingId=null;
-  var records=[];
+  var records=;
   try{
     var stored=localStorage.getItem(KEY);
     if(stored){records=JSON.parse(stored);}
-    if(!Array.isArray(records)){records=[];}
-  }catch(e){records=[];}
+    if(!Array.isArray(records)){records=;}
+  }catch(e){records=;}
 
   function persist(){
     try{localStorage.setItem(KEY,JSON.stringify(records));}
@@ -58,7 +58,8 @@
     if(kind==='подушка')return 'saving';
     return 'expense';
   }
-    var CATS_EXPENSE=['Еда и вода','Регулярные траты','Бытовые траты','Транспорт','Здоровье','Развлечения','Подписки','Прочее'];
+  
+  var CATS_EXPENSE=['Еда и вода','Регулярные траты','Бытовые траты','Транспорт','Здоровье','Развлечения','Подписки','Прочее'];
   var CATS_INCOME=['Зарплата','Другое поступление'];
 
   function updateCategories(){
@@ -76,21 +77,13 @@
 
   el('kind').addEventListener('change',updateCategories);
 
-
-    var MONTHS_EN={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
   function normDateStr(v){
     var s=String(v);
-    if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);
-    var m=s.match(/^(\d{2})\.(\d{2})\.(\d{4})/);
-    if(m)return m[3]+'-'+m[2]+'-'+m[1];
-    m=s.match(/[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?/);
-    if(m){
-      var mo=MONTHS_EN[m[1].toLowerCase()];
-      if(mo)return (m[2]||String(new Date().getFullYear()))+'-'+String(mo).padStart(2,'0')+'-'+String(Number(m[3])).padStart(2,'0');
-    }
+    if(/^\d{4}-\d{2}-\d{2}\$/.test(s))return s.slice(0,10);
+    var m=s.match(/^(\d{2})\.(\d{2})\.(\d{4})\$/);
+    if(m)return m+'-'+m+'-'+m;
     return s.slice(0,10);
   }
-
 
   function sendToSheet(r){
     if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
@@ -106,13 +99,13 @@
     fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)}).catch(function(){});
   }
 
-    function sendUpdate(r){
+  function sendUpdate(r){
     if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
     var payload={token:SECRET,action:'update',id:r.id,date:r.date,kind:kindWord(r.kind),category:r.category,amount:r.amount,note:r.note||''};
     fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)}).catch(function(){});
   }
 
-    function loadFromSheet(silent){
+  function loadFromSheet(silent){
     if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
     if(!silent){el('message').textContent='Загружаю из таблицы…';}
     fetch(ENDPOINT+'?token='+encodeURIComponent(SECRET),{method:'GET',mode:'cors'})
@@ -121,22 +114,31 @@
         if(!data.ok){throw new Error(data.error||'bad');}
         var raw=data.records.length;
         var fresh=data.records.map(function(r){
-          return {id:Number(r.id)||Date.now(),date:normDateStr(r.date),kind:kindCode(String(r.kind).trim().toLowerCase()),category:String(r.category),amount:Number(r.amount),note:r.note||''};
+          // Нормализация данных из таблицы
+          var date = normDateStr(r.date);
+          var kind = kindCode(String(r.kind).trim().toLowerCase());
+          var category = String(r.category);
+          var amount = Number(r.amount);
+          var note = r.note || '';
+          var id = r.id || Date.now();
+          
+          return {id:Number(id),date:date,kind:kind,category:category,amount:amount,note:note};
         }).filter(function(r){
-          return /^\d{4}-\d{2}-\d{2}$/.test(r.date)&&isFinite(r.amount)&&r.amount>0;
+          return /^\d{4}-\d{2}-\d{2}\$/.test(r.date) && isFinite(r.amount) && r.amount > 0;
         });
+        
+        // Удаление дублей по ID
         var seen={};
         fresh=fresh.filter(function(r){
           if(seen[r.id]){return false;}
           seen[r.id]=true;
           return true;
         });
+        
         records=fresh;
         persist();
         render();
-        var sample=raw>0
-          ? ' Пример: ['+String(data.records[0].date)+' | '+String(data.records[0].kind)+' | '+String(data.records[0].category)+' | '+String(data.records[0].amount)+']'
-          : '';
+        var sample=raw>0 ? ' Пример: ['+String(data.records.date)+' | '+String(data.records.kind)+' | '+String(data.records.category)+' | '+String(data.records.amount)+']' : '';
         el('message').textContent='Диагностика: пришло '+raw+', прошло фильтр '+records.length+' (версия '+VERSION+').'+sample;
       })
       .catch(function(){
@@ -154,7 +156,7 @@
     }
     var income=sum('income'),spent=sum('expense'),saving=sum('saving');
 
-        el('income').textContent=money(income);
+    el('income').textContent=money(income);
     el('spent').textContent=money(spent);
     el('savings').textContent=money(saving);
     var balance=income-spent-saving;
@@ -205,7 +207,7 @@
       el('message').textContent='Введи сумму больше нуля.';
       return;
     }
-        var kind=el('kind').value;
+    var kind=el('kind').value;
     var category=el('category').value;
     if(kind==='saving'){category='—';}
     var rec={
@@ -225,7 +227,7 @@
     el('note').value='';
   });
 
-    el('entries').addEventListener('click',function(e){
+  el('entries').addEventListener('click',function(e){
     var d=e.target.closest('[data-del]');
     if(d){
       var id=Number(d.getAttribute('data-del'));
@@ -255,7 +257,7 @@
     el('editPanel').scrollIntoView({behavior:'smooth',block:'start'});
   });
 
-    function fillEditCategories(kind,selected){
+  function fillEditCategories(kind,selected){
     var sel=el('editCategory');
     if(kind==='saving'){
       sel.innerHTML='<option value="—">—</option>';
@@ -333,7 +335,7 @@
   });
 
   el('restore').addEventListener('change',function(e){
-    var f=e.target.files[0];
+    var f=e.target.files;
     if(!f){return;}
     f.text().then(function(text){
       var data=JSON.parse(text);
@@ -350,7 +352,7 @@
     e.target.value='';
   });
 
-    updateCategories();
+  updateCategories();
   render();
   loadFromSheet(true);
 })();
