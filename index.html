@@ -11,7 +11,7 @@
 *{box-sizing:border-box}
 body{margin:0;padding:16px 14px 40px;max-width:720px;margin-inline:auto;overflow-x:hidden}
 h1{font-size:24px;margin:8px 0 4px}
-.sub{color:#686d66;margin:0 0 18px;font-size:14px}
+.sub{color:#686d66;margin:0 0 14px;font-size:14px}
 .panel{background:#fff;border:1px solid #e5e7e1;border-radius:16px;padding:18px;margin-bottom:16px;overflow:hidden}
 .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
 .stat-card{background:#f4f5f1;border-radius:12px;padding:12px}
@@ -62,22 +62,64 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
 .actions{display:flex;gap:10px;margin-top:14px}
 #message{min-height:20px;color:#356345;font-size:14px;margin-top:10px}
 .version{color:#a8aca4;font-size:11px;text-align:center;padding-bottom:20px}
+/* Страницы-вкладки */
+.tabs{display:flex;gap:8px;margin:0 0 14px}
+.tab-btn{flex:1;background:#eef0eb;border:1px solid #d8dcd4;border-radius:12px;padding:12px;font-size:15px;font-weight:700;color:#263329}
+.tab-btn.active{background:#263c31;border-color:#263c31;color:#fff}
+/* Колокольчик */
+.bell-wrap{position:relative}
+.bell-dot{position:absolute;top:4px;right:4px;width:10px;height:10px;background:#d33;border-radius:50%;display:none;border:2px solid #f5f5f2}
+#bellPanel{display:none;background:#fff;border:1px solid #e5e7e1;border-radius:16px;padding:12px 16px;margin-bottom:16px}
+.bell-item{padding:8px 0;border-top:1px solid #eceee9;font-size:14px;cursor:pointer}
+.alert-line{min-height:0;color:#9d3027;font-size:13px;margin:0 0 14px}
+/* Вклады */
+.dep-card{background:#f4f5f1;border:1px solid #e5e7e1;border-radius:14px;padding:14px;margin-top:10px}
+.dep-closed{opacity:.55;background:#eceee9}
+.dep-progress{height:6px;background:#e2e5de;border-radius:999px;margin-top:8px;overflow:hidden}
+.dep-progress-fill{height:100%;background:#263c31;border-radius:999px}
+.dep-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn-mini{background:#fff;border:1px solid #d8dcd4;border-radius:10px;padding:7px 10px;font-size:13px;color:#263329}
+.cal-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #eceee9;font-size:14px}
+.cal-overdue{color:#9d3027;font-weight:600}
+.dep-hist{margin-top:10px;border-top:1px dashed #d8dcd4;padding-top:8px}
+.dep-hist-row{font-size:13px;color:#545a52;padding:3px 0}
+.quick{background:#f4f5f1;border-radius:12px;padding:12px;margin-top:10px;display:none}
+.quick label{margin:8px 0 4px;font-size:13px}
+#depModal{display:none;background:#fff;border:1px solid #263c31;border-radius:16px;padding:18px;margin-bottom:16px}
+.dep-modal-info{color:#545a52;font-size:13px;background:#f4f5f1;border-radius:10px;padding:10px 12px;margin-bottom:4px}
+#actErr{min-height:18px;color:#9d3027;font-size:13px;margin-top:8px}
+.dep-label-note{font-size:11px;color:#8a8f86;font-weight:400}
 </style>
 </head>
 <body>
 <div class="row" style="margin-top:8px">
   <h1 style="margin:0">Мои финансы</h1>
+  <span class="bell-wrap">
+    <button class="btn-icon" type="button" id="bell" title="Напоминания" aria-label="Напоминания">🔔<span class="bell-dot" id="bellDot"></span></button>
+  </span>
   <button class="btn-icon" type="button" id="sync" title="Загрузить из таблицы" aria-label="Загрузить из таблицы">🔄</button>
 </div>
+<div id="bellPanel"></div>
+<p class="alert-line" id="depositAlert"></p>
 <p class="sub">Записывай поступления и траты — они сохраняются на устройстве и уходят в облачную Таблицу.</p>
+
+<div class="tabs">
+  <button type="button" class="tab-btn active" id="tabFinance">Финансы</button>
+  <button type="button" class="tab-btn" id="tabReserves">Резервы</button>
+</div>
+
+<!-- ==================== СТРАНИЦА «ФИНАНСЫ» ==================== -->
+<div id="pageFinance">
 
 <section class="panel">
   <div class="row"><strong>Сводка за месяц</strong><input id="month" type="month" style="max-width:180px;flex-shrink:0"></div>
   <div class="stats-grid">
     <div class="stat-card"><span class="stat-label">Доходы</span><span class="stat-value" id="income">0 ₽</span></div>
     <div class="stat-card"><span class="stat-label">Расходы</span><span class="stat-value" id="spent">0 ₽</span></div>
-    <div class="stat-card"><span class="stat-label">Подушка</span><span class="stat-value" id="savings">0 ₽</span></div>
+    <div class="stat-card"><span class="stat-label">Финансовая подушка</span><span class="stat-value" id="savings">0 ₽</span></div>
     <div class="stat-card"><span class="stat-label">Остаток</span><span class="stat-value" id="balance">0 ₽</span></div>
+    <div class="stat-card"><span class="stat-label">Вклады (сейчас)</span><span class="stat-value" id="depositsSum">0 ₽</span></div>
+    <div class="stat-card"><span class="stat-label">Инвестиции</span><span class="stat-value" id="invSum">0 ₽</span></div>
   </div>
   <p class="muted" id="categoryTotals" style="margin:14px 0 0"></p>
 </section>
@@ -93,11 +135,21 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
     <div class="btn-canvas" id="kindButtons">
       <button type="button" class="kind-btn" data-kind="expense">Расход</button>
       <button type="button" class="kind-btn" data-kind="income">Доход</button>
-      <button type="button" class="kind-btn" data-kind="saving">Финансовая подушка</button>
+      <button type="button" class="kind-btn" data-kind="reserve">Резерв</button>
     </div>
 
     <label id="catLabel" for="catButtons" style="display:none">Категория</label>
     <div class="btn-canvas" id="catButtons" style="display:none"></div>
+
+    <div class="quick" id="depQuick">
+      <label for="depQName">Название вклада (банк)</label>
+      <input id="depQName" type="text" maxlength="60" placeholder="Например, Т-Банк накопительный">
+      <label for="depQRate">Ставка, % в год</label>
+      <input id="depQRate" type="number" min="0.01" max="100" step="0.01" inputmode="decimal" placeholder="Например, 13">
+      <label for="depQClose">Дата закрытия</label>
+      <input id="depQClose" type="date">
+      <p class="muted" style="margin:8px 0 0">Карточка появится на странице «Резервы», в журнал уйдёт расход.</p>
+    </div>
 
     <label for="amount">Сумма, ₽</label>
     <input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Например, 450" required>
@@ -122,7 +174,7 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
     <div class="btn-canvas" id="editKindButtons">
       <button type="button" class="kind-btn" data-kind="expense">Расход</button>
       <button type="button" class="kind-btn" data-kind="income">Доход</button>
-      <button type="button" class="kind-btn" data-kind="saving">Финансовая подушка</button>
+      <button type="button" class="kind-btn" data-kind="reserve">Резерв</button>
     </div>
 
     <label id="editCatLabel" for="editCatButtons" style="display:none">Категория</label>
@@ -148,7 +200,7 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
       <option value="all">Все типы</option>
       <option value="expense">Расходы</option>
       <option value="income">Доходы</option>
-      <option value="saving">Подушка</option>
+      <option value="reserve">Резервы</option>
     </select>
     <select id="filterCategory"></select>
   </div>
@@ -162,7 +214,7 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
     <label for="restore" style="margin:10px 0 6px">Выбери файл копии</label>
     <input id="restore" type="file" accept="application/json,.json">
   </details>
-  <p class="muted" style="margin-bottom:0">Записи хранятся на устройстве и дублируются в Google Таблицу «Финансы». Отчёт строится скриптом make_expenses.py.</p>
+  <p class="muted" style="margin-bottom:0">Записи хранятся на устройстве и дублируются в Google Таблицу «Финансы».</p>
 </section>
 
 <section class="panel">
@@ -172,8 +224,146 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
   <div class="muted" id="noteStatus" style="margin-top:6px;min-height:18px"></div>
 </section>
 
-<p class="version">версия 0.6.7 — GitHub Pages</p>
+</div><!-- /pageFinance -->
 
-<script src="app.js?v=0.6.7"></script>
+<!-- ==================== СТРАНИЦА «РЕЗЕРВЫ» ==================== -->
+<div id="pageReserves" style="display:none">
+
+<section class="panel">
+  <strong>Резервы: сводка</strong>
+  <div class="stats-grid">
+    <div class="stat-card"><span class="stat-label">Финансовая подушка (всё время)</span><span class="stat-value" id="resSavings">0 ₽</span></div>
+    <div class="stat-card"><span class="stat-label">Вклады (сейчас)</span><span class="stat-value" id="resDeposits">0 ₽</span></div>
+    <div class="stat-card"><span class="stat-label">Инвестиции (сейчас)</span><span class="stat-value" id="resInvestments">0 ₽</span></div>
+  </div>
+  <p class="muted" id="resCloseLine" style="margin:12px 0 0"></p>
+</section>
+
+<section class="panel">
+  <strong>Ближайшие закрытия</strong>
+  <div id="closeCalendar" style="margin-top:6px"></div>
+</section>
+
+<section class="panel">
+  <div class="row">
+    <strong>Вклады</strong>
+    <button class="btn-mini" type="button" id="openDepBtn" style="font-size:14px;padding:9px 14px">+ Открыть вклад</button>
+  </div>
+
+  <section id="depFormPanel" style="display:none;margin-top:12px">
+    <form id="depForm">
+      <label for="depName">Название (банк)</label>
+      <input id="depName" type="text" maxlength="60" placeholder="Например, Т-Банк накопительный" required>
+      <label for="depAmount">Сумма, ₽</label>
+      <input id="depAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+      <label for="depOpen">Дата открытия</label>
+      <input id="depOpen" type="date" required>
+      <label for="depRate">Ставка, % в год</label>
+      <input id="depRate" type="number" min="0.01" max="100" step="0.01" inputmode="decimal" required>
+      <label for="depClose">Дата закрытия</label>
+      <input id="depClose" type="date" required>
+      <p class="muted" style="margin:8px 0 0">В журнал уйдёт расход «Вклад» датой открытия. Капитализация — ежемесячная, по датам.</p>
+      <div class="actions">
+        <button class="btn-primary" type="submit">Открыть вклад</button>
+        <button class="btn-secondary" type="button" id="depFormCancel">Отмена</button>
+      </div>
+    </form>
+  </section>
+
+  <div id="depList"></div>
+</section>
+
+<section class="panel">
+  <div class="row">
+    <strong>Инвестиции</strong>
+    <button class="btn-mini" type="button" id="invUpdateBtn" style="font-size:14px;padding:9px 14px">Обновить баланс</button>
+  </div>
+  <p class="muted" style="margin:8px 0 0">Баланс обновляешь вручную — приложение само считает изменение. Пополнение и вывод по желанию записываются в журнал.</p>
+
+  <section id="invPanel" style="display:none;margin-top:12px">
+    <form id="invForm">
+      <label for="invNewBal">Новый баланс, ₽</label>
+      <input id="invNewBal" type="number" min="0" step="0.01" inputmode="decimal" required>
+      <label for="invDate">Дата</label>
+      <input id="invDate" type="date" required>
+      <label for="invTopUp">Пополнение, ₽ (в журнал, необязательно)</label>
+      <input id="invTopUp" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+      <label for="invOut">Вывод, ₽ (в журнал, необязательно)</label>
+      <input id="invOut" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+      <div class="actions">
+        <button class="btn-primary" type="submit">Сохранить</button>
+        <button class="btn-secondary" type="button" id="invCancel">Отмена</button>
+      </div>
+    </form>
+  </section>
+
+  <div class="row" style="margin-top:14px">
+    <span class="stat-label">Текущий баланс</span>
+    <span class="amount" id="invBalance" style="font-size:20px">0 ₽</span>
+  </div>
+  <div id="invHistory" style="margin-top:8px"></div>
+</section>
+
+</div><!-- /pageReserves -->
+
+<!-- ==================== МОДАЛКА ДЕЙСТВИЙ С ВКЛАДОМ ==================== -->
+<form id="depModal">
+  <strong id="depModalTitle" style="display:block;font-size:17px;margin-bottom:8px"></strong>
+  <p class="dep-modal-info" id="depModalInfo"></p>
+
+  <div id="actDateWrap">
+    <label for="actDate">Дата действия <span class="dep-label-note">(можно прошедшую)</span></label>
+    <input id="actDate" type="date" required>
+  </div>
+
+  <div id="actRateWrap" style="display:none">
+    <label for="actRate">Ставка на новый срок, % в год</label>
+    <input id="actRate" type="number" min="0.01" max="100" step="0.01" inputmode="decimal">
+  </div>
+
+  <div id="actNewCloseWrap" style="display:none">
+    <label for="actNewClose">Новая дата закрытия</label>
+    <input id="actNewClose" type="date">
+  </div>
+
+  <div id="actWithdrawWrap" style="display:none">
+    <label for="actWithdraw">Снять проценты, ₽ (0 — ничего не снимать)</label>
+    <input id="actWithdraw" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0">
+  </div>
+
+  <div id="actReopenWrap" style="display:none">
+    <label for="actNewName">Название нового вклада (банк)</label>
+    <input id="actNewName" type="text" maxlength="60">
+    <label for="actNewAmount">Сумма нового вклада, ₽</label>
+    <input id="actNewAmount" type="number" min="0.01" step="0.01" inputmode="decimal">
+    <label for="actNewOpen">Дата открытия</label>
+    <input id="actNewOpen" type="date">
+    <label for="actNewRate">Ставка, % в год</label>
+    <input id="actNewRate" type="number" min="0.01" max="100" step="0.01" inputmode="decimal">
+    <label for="actNewClose2">Дата закрытия</label>
+    <input id="actNewClose2" type="date">
+  </div>
+
+  <div id="actReturnWrap" style="display:none">
+    <label for="actReturn">Сумма возврата, ₽</label>
+    <input id="actReturn" type="number" min="0.01" step="0.01" inputmode="decimal">
+  </div>
+
+  <div id="actEarlyWrap" style="display:none">
+    <label style="display:flex;align-items:center;gap:8px;margin-top:10px">
+      <input type="checkbox" id="actEarly" style="width:auto;min-height:0;transform:scale(1.3)"> Досрочно (тело, проценты сгорают)
+    </label>
+  </div>
+
+  <div class="actions">
+    <button class="btn-primary" type="submit" id="depModalSubmit">Подтвердить</button>
+    <button class="btn-secondary" type="button" id="depModalCancel">Отмена</button>
+  </div>
+  <div id="actErr"></div>
+</form>
+
+<p class="version">версия 0.7.0 — GitHub Pages</p>
+
+<script src="app.js?v=0.7.0"></script>
 </body>
 </html>
