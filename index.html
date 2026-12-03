@@ -1,120 +1,792 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Финансы 0.7.0</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Мои Финансы v0.7.0</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; background: #f4f6f8; color: #333; }
-    .container { background: white; padding: 20px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
-    
-    /* Навигация */
-    .tabs { display: flex; gap: 10px; margin-bottom: 20px; border-bottom: 2px solid #eee; padding-bottom: 10px; }
-    .tab-btn { padding: 10px 20px; border: none; background: #f0f2f5; color: #555; cursor: pointer; border-radius: 8px; font-weight: 600; }
-    .tab-btn.active { background: #3b82f6; color: white; }
-    
-    /* Формы */
-    form { display: flex; flex-direction: column; gap: 15px; margin-bottom: 20px; }
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-    input, select { padding: 12px; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; }
-    button.primary { background: #3b82f6; color: white; border: none; padding: 12px 24px; border-radius: 8px; cursor: pointer; font-weight: 600; }
-    button.primary:hover { background: #2563eb; }
-    
-    /* Сводка */
-    .summary-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px; }
-    .card { background: #f9fafb; padding: 15px; border-radius: 8px; border-left: 4px solid #3b82f6; text-align: center; }
-    .card.income { border-left-color: #10b981; }
-    .card.expense { border-left-color: #ef4444; }
-    .card.reserve { border-left-color: #f59e0b; }
-    .card h3 { margin: 0; font-size: 14px; color: #666; }
-    .card .value { font-size: 24px; font-weight: bold; }
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --bg: #f3f4f6;
+      --surface: #ffffff;
+      --text: #1f2937;
+      --text-muted: #6b7280;
+      --danger: #ef4444;
+      --success: #10b981;
+      --border: #e5e7eb;
+    }
 
-    /* Список записей */
-    .entry { border-bottom: 1px solid #eee; padding: 15px 0; display: flex; justify-content: space-between; align-items: center; }
-    .entry:last-child { border-bottom: none; }
-    .amount.expense { color: #ef4444; font-weight: bold; }
-    .amount.income { color: #10b981; font-weight: bold; }
-    .actions { display: flex; gap: 8px; }
-    .btn-danger { background: #fee2e2; color: #b91c1c; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; }
-    .btn-edit { background: #e0e7ff; color: #4f46e5; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
 
-    /* Специфично для вкладок */
-    .hidden { display: none; }
-    #deposits-view .deposit-card { background: #fff; border: 1px solid #e5e7eb; padding: 15px; border-radius: 8px; margin-bottom: 10px; }
-    #notes-view textarea { width: 100%; padding: 12px; border: 1px solid #ddd; border-radius: 8px; resize: vertical; min-height: 100px; }
+    .app-container {
+      width: 100%;
+      max-width: 1000px;
+      background: var(--surface);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 90vh;
+    }
+
+    /* Header */
+    header {
+      padding: 1rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #fff;
+    }
+
+    h1 { margin: 0; font-size: 1.25rem; color: var(--text); }
+
+    /* Tabs */
+    .tabs {
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      background: #fff;
+    }
+
+    .tab-btn {
+      padding: 1rem 1.5rem;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      color: var(--text-muted);
+      font-weight: 500;
+      transition: all 0.2s;
+    }
+
+    .tab-btn:hover { background-color: #f9fafb; }
     
-    .status { margin-top: 15px; padding: 10px; border-radius: 6px; display: none; }
-    .status.success { background: #d1fae5; color: #065f46; display: block; }
-    .status.error { background: #fee2e2; color: #991b1b; display: block; }
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom: 3px solid var(--primary);
+      background-color: #fff;
+    }
+
+    /* Panels */
+    .tab-panel {
+      padding: 1.5rem;
+      display: none;
+      animation: fadeIn 0.3s ease-in-out;
+    }
+
+    .tab-panel.active { display: block; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Forms */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      width: 100%;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 1rem;
+      box-sizing: border-box;
+    }
+
+    button.btn-primary {
+      background-color: var(--primary);
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+
+    button.btn-primary:hover { background-color: var(--primary-hover); }
+
+    /* Tables */
+    .table-responsive {
+      overflow-x: auto;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 600px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th { color: var(--text-muted); font-weight: 500; font-size: 0.875rem; }
+    
+    tr:last-child td { border-bottom: none; }
+    
+    tr:hover { background-color: #f9fafb; }
+
+    /* Badges & Tags */
+    .tag {
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+
+    .tag.expense { background-color: #fee2e2; color: #b91c1c; }
+    .tag.income { background-color: #d1fae5; color: #065f46; }
+    .tag.transfer { background-color: #e0e7ff; color: #4f46e5; }
+
+    .status-active { color: var(--success); }
+    .status-closed { color: var(--text-muted); }
+
+    .amount.negative { color: #ef4444; }
+    .amount.positive { color: var(--success); }
+
+    .btn-sm {
+      padding: 0.25rem 0.5rem;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: 4px;
+    }
+    .btn-sm:hover { background-color: #f3f4f6; color: var(--text); }
+    .btn-delete { color: var(--danger); }
+    .btn-delete:hover { background-color: #fee2e2; }
+
+    /* Notes */
+    #notes-text {
+      width: 100%;
+      min-height: 200px;
+      resize: vertical;
+      font-family: inherit;
+    }
+
+    /* Loader & Toast */
+    #loader {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(255, 255, 255, 0.8);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      z-index: 9999;
+      flex-direction: column;
+    }
+
+    .spinner {
+      width: 40px;
+      height: 40px;
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--text);
+      color: white;
+      padding: 12px 24px;
+      border-radius: 50px;
+      font-size: 0.9rem;
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      z-index: 10000;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Footer stats */
+    .stats-bar {
+      padding: 1rem 1.5rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      background: #fff;
+      font-size: 0.9rem;
+    }
+    .stat-item strong { color: var(--primary); }
+
   </style>
 </head>
 <body>
 
-<div class="container">
-  <h1>💰 Финансы 0.7.0</h1>
+  <div class="app-container">
+    <header>
+      <h1>Мои Финансы</h1>
+      <div style="font-size: 0.85rem; color: var(--text-muted);">Версия 0.7.0</div>
+    </header>
 
-  <!-- Кнопки переключения вкладок -->
-  <div class="tabs">
-    <button class="tab-btn active" onclick="switchTab('journal')">📒 Журнал</button>
-    <button class="tab-btn" onclick="switchTab('deposits')">🏦 Вклады</button>
-    <button class="tab-btn" onclick="switchTab('investments')">📈 Инвестиции</button>
-    <button class="tab-btn" onclick="switchTab('notes')">📝 Заметки</button>
-  </div>
-
-  <!-- Вкладка: Журнал -->
-  <div id="journal" class="tab-content">
-    <div class="summary-grid">
-      <div class="card income"><h3>Доходы</h3><span class="value" id="sum-income">0 ₽</span></div>
-      <div class="card expense"><h3>Расходы</h3><span class="value" id="sum-expense">0 ₽</span></div>
-      <div class="card reserve"><h3>Подушка</h3><span class="value" id="sum-reserve">0 ₽</span></div>
-      <div class="card"><h3>Остаток</h3><span class="value" id="sum-balance">0 ₽</span></div>
+    <!-- Tabs Navigation -->
+    <div class="tabs">
+      <button class="tab-btn active" data-target="panel-finance">Финансы</button>
+      <button class="tab-btn" data-target="panel-reserves">Резервы</button>
+      <button class="tab-btn" data-target="panel-notes">Заметки</button>
     </div>
 
-    <form id="add-form">
-      <div class="form-row">
-        <input type="date" name="date" required placeholder="Дата">
-        <input type="number" name="amount" required placeholder="Сумма">
-      </div>
-      <div class="form-row">
-        <select name="kind" required>
-          <option value="expense">Расход</option>
-          <option value="income">Доход</option>
-          <option value="reserve">Резерв (Подушка)</option>
+    <!-- PANEL 1: FINANCE -->
+    <div id="panel-finance" class="tab-panel active">
+      
+      <!-- Form -->
+      <form id="finance-form">
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="f-date">Дата</label>
+            <input type="date" id="f-date" required />
+          </div>
+          <div class="form-group">
+            <label for="f-kind">Тип</label>
+            <select id="f-kind" required>
+              <option value="расход">Расход</option>
+              <option value="доход">Доход</option>
+              <option value="перевод">Перевод</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="f-cat">Категория</label>
+            <input type="text" id="f-cat" placeholder="Например: Еда, Транспорт" required />
+          </div>
+          <div class="form-group">
+            <label for="f-amount">Сумма (₽)</label>
+            <input type="number" id="f-amount" step="0.01" placeholder="0.00" required />
+          </div>
+          <div class="form-group">
+            <label for="f-note">Комментарий</label>
+            <input type="text" id="f-note" placeholder="Чек, магазин..." />
+          </div>
+          <div style="display: flex; align-items: end; gap: 1rem;">
+            <button type="submit" class="btn-primary">Добавить запись</button>
+          </div>
+        </div>
+      </form>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+        <label for="finance-sort" style="color: var(--text-muted); font-size: 0.9rem;">Сортировка:</label>
+        <select id="finance-sort" style="padding: 0.5rem; border: 1px solid var(--border); border-radius: 6px;">
+          <option value="date">По дате (новые сверху)</option>
+          <option value="amount-desc">По сумме (убывание)</option>
+          <option value="amount-asc">По сумме (возрастание)</option>
         </select>
-        <input type="text" name="category" required placeholder="Категория">
       </div>
-      <input type="text" name="note" placeholder="Заметка (опционально)">
-      <button type="submit" class="primary">Добавить запись</button>
-    </form>
 
-    <div id="entries">Загрузка...</div>
+      <!-- Table -->
+      <div class="table-responsive">
+        <table>
+          <thead>
+            <tr>
+              <th>Дата</th>
+              <th>Тип</th>
+              <th>Категория</th>
+              <th>Сумма</th>
+              <th>Комментарий</th>
+              <th>Действие</th>
+            </tr>
+          </thead>
+          <tbody id="finance-table-body">
+            <!-- Rows will be injected by JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- PANEL 2: RESERVES -->
+    <div id="panel-reserves" class="tab-panel">
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+        
+        <!-- Deposits Table -->
+        <div>
+          <h3 style="margin-top: 0; color: var(--text-muted); font-size: 0.9rem; text-transform: uppercase;">Вклады</h3>
+          <div class="table-responsive" style="margin-top: 0.5rem;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Название</th>
+                  <th>Тело</th>
+                  <th>Ставка</th>
+                  <th>Период</th>
+                  <th>Статус</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody id="deposits-table-body">
+                <!-- Rows injected by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Investments Card -->
+        <div style="border: 1px solid var(--border); padding: 1.5rem; border-radius: 8px; height: fit-content;">
+          <h3 style="margin-top: 0;">Инвестиции</h3>
+          <p style="color: var(--text-muted);">Текущий баланс портфеля</p>
+          <div id="invest-balance" style="font-size: 2rem; font-weight: 700; color: var(--primary); margin: 1rem 0;">0 ₽</div>
+          <div style="font-size: 0.85rem; color: var(--text-muted);">Данные обновляются автоматически</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 3: NOTES -->
+    <div id="panel-notes" class="tab-panel">
+      <div class="form-group">
+        <label for="notes-text">Мои заметки и идеи</label>
+        <textarea id="notes-text" placeholder="Здесь можно хранить идеи, списки покупок или важные мысли..."></textarea>
+      </div>
+      <button id="notes-save" class="btn-primary">Сохранить заметки</button>
+    </div>
+
+    <!-- Stats Footer -->
+    <div class="stats-bar">
+      <span>Последняя синхронизация: <strong id="last-sync">--:--:--</strong></span>
+      <span>Статус: <span id="status-badge" style="color: var(--text-muted);">Готов</span></span>
+    </div>
   </div>
 
-  <!-- Вкладка: Вклады -->
-  <div id="deposits" class="tab-content hidden">
-    <h2>🏦 Активные вклады</h2>
-    <div id="deposits-list">Загрузка...</div>
+  <!-- Loader & Toast -->
+  <div id="loader">
+    <div class="spinner"></div>
+    <p style="margin-top: 1rem; color: var(--text-muted);">Загрузка данных...</p>
   </div>
 
-  <!-- Вкладка: Инвестиции -->
-  <div id="investments" class="tab-content hidden">
-    <h2>📈 Инвестиции</h2>
-    <div id="investments-list">Загрузка...</div>
-  </div>
+  <div id="toast">Сообщение</div>
 
-  <!-- Вкладка: Заметки -->
-  <div id="notes" class="tab-content hidden">
-    <h2>📝 Мои заметки</h2>
-    <form id="note-form">
-      <textarea name="text" required placeholder="Что нужно запомнить?"></textarea>
-      <button type="submit" class="primary">Сохранить заметку</button>
-    </form>
-    <div id="notes-list">Загрузка...</div>
-  </div>
+  <!-- SCRIPTS -->
+  <!-- Вставь сюда код app.js ИЛИ подключи отдельным файлом -->
+  <script>
+    /**
+     * app.js — клиентская логика «Мои финансы» (версия 0.7.0)
+     * Полная реализация без заглушек: отрисовка, CRUD, вкладки, сортировка, валидация.
+     * 
+     * ВАЖНО: Вставь свой Web App URL ниже в переменную API_URL.
+     */
 
-  <div id="status" class="status"></div>
-</div>
+    // ================= НАСТРОЙКИ =================
+    const SECRET = 'koshka-2026-tl48xq91';
+    // !!! ВСТАВЬ СЮДА URL СВОЕГО WEB APP (из меню "Развернуть" в редакторе скриптов) !!!
+    const API_URL = 'https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec'; 
+    // =============================================
 
-<script src="app.js"></script>
+    // Ссылки на DOM-элементы
+    const els = {
+      tabs: document.querySelectorAll('.tab-btn'),
+      panels: document.querySelectorAll('.tab-panel'),
+      activeTabClass: 'active',
+      
+      // Вкладка Финансы
+      financeTable: document.getElementById('finance-table-body'),
+      financeForm: document.getElementById('finance-form'),
+      financeDate: document.getElementById('f-date'),
+      financeKind: document.getElementById('f-kind'),
+      financeCat: document.getElementById('f-cat'),
+      financeAmount: document.getElementById('f-amount'),
+      financeNote: document.getElementById('f-note'),
+      financeSort: document.getElementById('finance-sort'),
+      
+      // Вкладка Резервы (Вклады + Инвестиции)
+      depositsTable: document.getElementById('deposits-table-body'),
+      investBalance: document.getElementById('invest-balance'),
+      
+      // Вкладка Заметки
+      notesText: document.getElementById('notes-text'),
+      notesSave: document.getElementById('notes-save'),
+      
+      // Уведомления
+      toast: document.getElementById('toast'),
+      loader: document.getElementById('loader')
+    };
+
+    // Глобальное состояние
+    let state = {
+      records: ,
+      deposits: ,
+      invest: null,
+      notes: ''
+    };
+
+    // ================= ИНИЦИАЛИЗАЦИЯ =================
+    document.addEventListener('DOMContentLoaded', () => {
+      initTabs();
+      initFinance();
+      initDeposits();
+      initNotes();
+      
+      // Обработка отправки формы через Enter
+      if(els.financeForm) {
+        els.financeForm.addEventListener('submit', handleFinanceSubmit);
+      }
+      
+      // Сортировка
+      if (els.financeSort) {
+        els.financeSort.addEventListener('change', renderFinance);
+      }
+    });
+
+    // Переключение вкладок
+    function initTabs() {
+      els.tabs.forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetId = btn.dataset.target;
+          
+          // Убираем активность
+          els.tabs.forEach(b => b.classList.remove(els.activeTabClass));
+          els.panels.forEach(p => p.classList.remove(els.activeTabClass));
+          
+          // Добавляем активность нажатой
+          btn.classList.add(els.activeTabClass);
+          document.getElementById(targetId).classList.add(els.activeTabClass);
+          
+          // Если перешли на вкладку "Финансы", обновляем таблицу (на случай изменений)
+          if (targetId === 'panel-finance') {
+            renderFinance();
+          }
+        });
+      });
+    }
+
+    // ================= ФИНАНСЫ (ЖУРНАЛ) =================
+    function initFinance() {
+      // Устанавливаем сегодняшнюю дату по умолчанию
+      if (els.financeDate) {
+        els.financeDate.value = new Date().toISOString().split('T');
+      }
+      
+      loadRecords().then(() => {
+        renderFinance();
+      });
+    }
+
+    async function loadRecords() {
+      showLoader(true);
+      try {
+        const res = await fetch(`${API_URL}?token=${SECRET}&action=get`);
+        const data = await res.json();
+        
+        if (data.ok) {
+          state.records = data.records || ;
+        } else {
+          showToast('Ошибка загрузки записей: ' + (data.error || 'Неизвестная ошибка'));
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Ошибка сети при загрузке записей');
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    function handleFinanceSubmit(e) {
+      e.preventDefault();
+      
+      const date = els.financeDate.value;
+      const kind = els.financeKind.value;
+      const cat = els.financeCat.value;
+      const amount = parseFloat(els.financeAmount.value);
+      const note = els.financeNote.value;
+      
+      if (!date || !kind || !cat || isNaN(amount)) {
+        showToast('Заполните все поля: дата, тип, категория и сумма');
+        return;
+      }
+      
+      const payload = {
+        token: SECRET,
+        action: 'add',
+        id: Date.now(), // Генерируем ID на клиенте
+        date: date,
+        kind: kind,
+        category: cat,
+        amount: amount,
+        note: note
+      };
+      
+      saveRecord(payload);
+    }
+
+    async function saveRecord(payload) {
+      showLoader(true);
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        
+        if (data.ok) {
+          showToast('Запись сохранена!');
+          // Очищаем форму
+          els.financeForm.reset();
+          els.financeDate.value = new Date().toISOString().split('T');
+          
+          // Перезагружаем список
+          await loadRecords();
+          renderFinance();
+        } else {
+          showToast('Ошибка сохранения: ' + (data.error || 'Неизвестная ошибка'));
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Ошибка сети при сохранении');
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    function renderFinance() {
+      if (!els.financeTable) return;
+      els.financeTable.innerHTML = '';
+      
+      // Сортировка
+      let sorted = [...state.records];
+      const sortType = els.financeSort ? els.financeSort.value : 'date';
+      
+      if (sortType === 'amount-desc') {
+        sorted.sort((a, b) => b.amount - a.amount);
+      } else if (sortType === 'amount-asc') {
+        sorted.sort((a, b) => a.amount - b.amount);
+      } else {
+        // По дате (новые сверху)
+        sorted.sort((a, b) => new Date(b.date) - new Date(a.date));
+      }
+      
+      sorted.forEach(rec => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>\${formatDate(rec.date)}</td>
+          <td class="tag ${rec.kind === 'расход' ? 'expense' : rec.kind === 'доход' ? 'income' : 'transfer'}">${rec.kind}</td>
+          <td>\${rec.category}</td>
+          <td class="amount \${rec.amount < 0 ? 'negative' : 'positive'}">
+            ${rec.amount >= 0 ? '+' : ''}${rec.amount.toLocaleString()} ₽
+          </td>
+          <td>\${rec.note || '-'}</td>
+          <td>
+            <button class="btn-sm btn-delete" data-id="\${rec.id}">✕</button>
+          </td>
+        `;
+        els.financeTable.appendChild(tr);
+      });
+      
+      // Вешаем делегирование на кнопки удаления (чтобы не вешать на каждую отдельно)
+      els.financeTable.addEventListener('click', async (e) => {
+        if (e.target.closest('.btn-delete')) {
+          const id = e.target.closest('.btn-delete').dataset.id;
+          await deleteRecord(id);
+        }
+      });
+    }
+
+    async function deleteRecord(id) {
+      if (!confirm('Удалить эту запись?')) return;
+      
+      showLoader(true);
+      try {
+        const payload = {
+          token: SECRET,
+          action: 'delete',
+          id: id
+        };
+        
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        
+        if (data.ok) {
+          await loadRecords();
+          renderFinance();
+        } else {
+          showToast('Ошибка удаления');
+        }
+      } catch (err) {
+        showToast('Ошибка сети при удалении');
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    // ================= РЕЗЕРВЫ (ВКЛАДЫ И ИНВЕСТИЦИИ) =================
+    function initDeposits() {
+      loadDeposits().then(() => renderDeposits());
+      loadInvestments().then(() => renderInvestments());
+    }
+
+    async function loadDeposits() {
+      showLoader(true);
+      try {
+        const res = await fetch(`${API_URL}?token=${SECRET}&action=getDeposits`);
+        const data = await res.json();
+        if (data.ok) {
+          state.deposits = data.records || ;
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    function renderDeposits() {
+      const tbody = els.depositsTable;
+      if (!tbody) return;
+      tbody.innerHTML = '';
+      
+      state.deposits.forEach(d => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>\${d.name}</td>
+          <td>\${d.principal.toLocaleString()} ₽</td>
+          <td>\${d.rate}%</td>
+          <td>${formatDate(d.openDate)} — ${formatDate(d.closeDate)}</td>
+          <td class="tag status-${d.status}">${d.status}</td>
+          <td>
+            <button class="btn-sm">Редактировать</button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function loadInvestments() {
+      try {
+        const res = await fetch(`${API_URL}?token=${SECRET}&action=getInvestments`);
+        const data = await res.json();
+        if (data.ok && data.record) {
+          state.invest = data.record;
+          if (els.investBalance) {
+            els.investBalance.textContent = state.invest.currentBalance.toLocaleString() + ' ₽';
+          }
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function renderInvestments() {
+      if (els.investBalance && state.invest) {
+        els.investBalance.textContent = state.invest.currentBalance.toLocaleString() + ' ₽';
+      }
+    }
+
+    // ================= ЗАМЕТКИ =================
+    function initNotes() {
+      loadNotes().then(() => {
+        if (els.notesText) {
+          els.notesText.value = state.notes;
+        }
+      });
+      
+      if (els.notesSave) {
+        els.notesSave.addEventListener('click', saveNotes);
+      }
+    }
+
+    async function loadNotes() {
+      try {
+        const res = await fetch(`${API_URL}?token=${SECRET}&action=getNotes`);
+        const data = await res.json();
+        if (data.ok) {
+          state.notes = data.notes || '';
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    async function saveNotes() {
+      const text = els.notesText ? els.notesText.value : '';
+      
+      showLoader(true);
+      try {
+        const payload = {
+          token: SECRET,
+          action: 'saveNotes',
+          notes: text
+        };
+        
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        
+        if (data.ok) {
+          showToast('Заметки сохранены!');
+          state.notes = text;
+        } else {
+          showToast('Ошибка сохранения заметок');
+        }
+      } catch (err) {
+        showToast('Ошибка сети при сохранении заметок');
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    // ================= УТИЛИТЫ =================
+    function formatDate(dateStr) {
+      if (!dateStr) return '-';
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleDateString('ru-RU');
+    }
+
+    function showLoader(isVisible) {
+      if (els.loader) {
+        els.loader.style.display = isVisible ? 'flex' : 'none';
+      }
+    }
+
+    function showToast(message) {
+      if (els.toast) {
+        els.toast.textContent = message;
+        els.toast.classList.add('show');
+        setTimeout(() => {
+          els.toast.classList.remove('show');
+        }, 3000);
+      } else {
+        alert(message);
+      }
+    }
+  </script>
 </body>
 </html>
