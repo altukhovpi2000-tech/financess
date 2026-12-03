@@ -1,11 +1,15 @@
 (function(){
-  var VERSION='0.6.0';
+  var VERSION='0.6.1';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
 
-  var MONTHS=['января','февраля','марта','апреля','мая','июня',
-              'июля','августа','сентября','октября','ноября','декабря'];
+  // Единый форматтер дат: "3 декабря 2026"
+  var dateFormatter = new Intl.DateTimeFormat('ru-RU', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
 
   function el(id){return document.getElementById(id);}
 
@@ -18,23 +22,26 @@
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   }
 
-  // «2026-11-21» -> «21 ноября 2026»
+  // Теперь везде используется этот форматтер
   function humanDate(s){
     var p=String(s).split('-');
     if(p.length!==3){return String(s);}
-    return Number(p[2])+' '+MONTHS[Number(p[1])-1]+' '+p[0];
+    var d = new Date(Number(p), Number(p)-1, Number(p));
+    // Проверка на валидность даты (защита от 31 февраля и т.п.)
+    if (isNaN(d.getTime())) return String(s);
+    return dateFormatter.format(d);
   }
 
   el('date').value=localDate(today);
   el('month').value=localDate(today).slice(0,7);
 
   var editingId=null;
-  var records=[];
+  var records=;
   try{
     var stored=localStorage.getItem(KEY);
     if(stored){records=JSON.parse(stored);}
-    if(!Array.isArray(records)){records=[];}
-  }catch(e){records=[];}
+    if(!Array.isArray(records)){records=;}
+  }catch(e){records=;}
 
   function persist(){
     try{localStorage.setItem(KEY,JSON.stringify(records));}
@@ -92,11 +99,11 @@
     var s=String(v);
     if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);
     var m=s.match(/^(\d{2})\.(\d{2})\.(\d{4})/);
-    if(m)return m[3]+'-'+m[2]+'-'+m[1];
+    if(m)return m+'-'+m+'-'+m;
     m=s.match(/[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?/);
     if(m){
-      var mo=MONTHS_EN[m[1].toLowerCase()];
-      if(mo)return (m[3]||String(new Date().getFullYear()))+'-'+String(mo).padStart(2,'0')+'-'+String(Number(m[2])).padStart(2,'0');
+      var mo=MONTHS_EN[m.toLowerCase()];
+      if(mo)return (m||String(new Date().getFullYear()))+'-'+String(mo).padStart(2,'0')+'-'+String(Number(m)).padStart(2,'0');
     }
     return s.slice(0,10);
   }
@@ -131,7 +138,7 @@
         var fresh=data.records.map(function(r){
           return {id:Number(r.id)||Date.now(),date:normDateStr(r.date),kind:kindCode(String(r.kind).trim().toLowerCase()),category:String(r.category),amount:Number(r.amount),note:r.note||''};
         }).filter(function(r){
-          return /^\d{4}-\d{2}-\d{2}$/.test(r.date)&&isFinite(r.amount)&&r.amount>0;
+          return /^\d{4}-\d{2}-\d{2}\$/.test(r.date)&&isFinite(r.amount)&&r.amount>0;
         });
         var seen={};
         fresh=fresh.filter(function(r){
@@ -142,6 +149,7 @@
         records=fresh;
         persist();
         render();
+        // Сообщение теперь видно под формой добавления
         el('message').textContent='Загружено из таблицы: '+fresh.length+' записей.';
       })
       .catch(function(){
@@ -365,7 +373,7 @@
   });
 
   el('restore').addEventListener('change',function(e){
-    var f=e.target.files[0];
+    var f=e.target.files;
     if(!f){return;}
     f.text().then(function(text){
       var data=JSON.parse(text);
