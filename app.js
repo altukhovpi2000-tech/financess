@@ -3,6 +3,7 @@
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
+  var SAVING_CAT='Финансовая подушка';
 
   var MONTHS=['января','февраля','марта','апреля','мая','июня',
               'июля','августа','сентября','октября','ноября','декабря'];
@@ -41,6 +42,14 @@
     if(!Array.isArray(records)){records=[];}
   }catch(e){records=[];}
 
+  // Старые записи подушки с категорией «—» приводим к нормальному названию
+  function normalizeRecords(){
+    records.forEach(function(r){
+      if(r.kind==='saving'){r.category=SAVING_CAT;}
+    });
+  }
+  normalizeRecords();
+
   function persist(){
     try{localStorage.setItem(KEY,JSON.stringify(records));}
     catch(e){el('message').textContent='Не удалось сохранить локально. Скачай резервную копию.';}
@@ -70,10 +79,9 @@
   function fillFilterCategories(){
     var sel=el('filterCategory');
     var opts='<option value="all">Все категории</option>';
-    CATS_EXPENSE.concat(CATS_INCOME).forEach(function(c){
+    CATS_EXPENSE.concat(CATS_INCOME).concat([SAVING_CAT]).forEach(function(c){
       opts+='<option value="'+c+'">'+safe(c)+'</option>';
     });
-    opts+='<option value="—">— (подушка)</option>';
     sel.innerHTML=opts;
   }
 
@@ -130,6 +138,7 @@
           return true;
         });
         records=fresh;
+        normalizeRecords();
         persist();
         render();
         el('message').textContent='Загружено из таблицы: '+fresh.length+' записей.';
@@ -158,7 +167,7 @@
     var lbl=el('catLabel');
     box.innerHTML='';
     if(!pickedKind||pickedKind==='saving'){
-      if(pickedKind==='saving'){pickedCategory='—';}
+      if(pickedKind==='saving'){pickedCategory=SAVING_CAT;}
       lbl.style.display='none';
       box.style.display='none';
       return;
@@ -204,13 +213,13 @@
     var lbl=el('editCatLabel');
     box.innerHTML='';
     if(!editPickedKind||editPickedKind==='saving'){
-      if(editPickedKind==='saving'){editPickedCategory='—';}
+      if(editPickedKind==='saving'){editPickedCategory=SAVING_CAT;}
       lbl.style.display='none';
       box.style.display='none';
       return;
     }
     var list=(editPickedKind==='income')?CATS_INCOME.slice():CATS_EXPENSE.slice();
-    if(editPickedCategory&&editPickedCategory!=='—'&&list.indexOf(editPickedCategory)<0){
+    if(editPickedCategory&&editPickedCategory!==SAVING_CAT&&list.indexOf(editPickedCategory)<0){
       list.unshift(editPickedCategory);
     }
     lbl.style.display='block';
@@ -340,7 +349,7 @@
       id:Date.now()+Math.floor(Math.random()*1000),
       date:el('date').value,
       kind:pickedKind,
-      category:pickedKind==='saving'?'—':pickedCategory,
+      category:pickedKind==='saving'?SAVING_CAT:pickedCategory,
       amount:amount,
       note:el('note').value.trim()
     };
@@ -387,7 +396,7 @@
     el('editDate').value=rec.date;
     el('editDateHuman').textContent=humanDate(rec.date);
     editPickedKind=rec.kind;
-    editPickedCategory=(rec.kind==='saving')?'—':rec.category;
+    editPickedCategory=rec.kind==='saving'?SAVING_CAT:rec.category;
     renderEditKind();
     renderEditCats();
     el('editAmount').value=rec.amount;
@@ -418,7 +427,7 @@
     var rec=records[idx];
     rec.date=el('editDate').value;
     rec.kind=editPickedKind;
-    rec.category=editPickedKind==='saving'?'—':editPickedCategory;
+    rec.category=editPickedKind==='saving'?SAVING_CAT:editPickedCategory;
     rec.amount=amount;
     rec.note=el('editNote').value.trim();
     persist();
@@ -472,6 +481,7 @@
       records=data.map(function(r){
         return {id:Number(r.id)||Date.now()+Math.random(),date:normDateStr(r.date),kind:r.kind,category:r.category,amount:Number(r.amount),note:r.note||''};
       });
+      normalizeRecords();
       persist();
       render();
       el('message').textContent='Резервная копия восстановлена.';
