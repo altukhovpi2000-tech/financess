@@ -1,461 +1,321 @@
-<!DOCTYPE html>
-<html>
-  <head>
-    <base target="_top">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <style>
-      body { font-family: system-ui, sans-serif; margin: 0; padding: 0; background: #f5f5f5; color: #333; }
-      .container { max-width: 600px; margin: 0 auto; padding: 10px; }
-      
-      /* Навигация */
-      .tabs { display: flex; gap: 10px; margin-bottom: 15px; border-bottom: 2px solid #ddd; padding-bottom: 5px; }
-      .tab-btn { flex: 1; padding: 10px; border: none; background: #eee; cursor: pointer; border-radius: 8px 8px 0 0; font-weight: 600; }
-      .tab-btn.active { background: #fff; color: #007bff; }
-      
-      /* Сводка */
-      .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
-      .card { background: white; padding: 15px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); text-align: center; }
-      .card h3 { margin: 0 0 5px 0; font-size: 14px; color: #666; }
-      .card .val { font-size: 24px; font-weight: bold; color: #007bff; }
-      
-      /* Колокольчик */
-      .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
-      .bell-container { position: relative; cursor: pointer; }
-      .bell-icon { font-size: 24px; }
-      .badge { position: absolute; top: -5px; right: -5px; background: #dc3545; color: white; font-size: 12px; width: 18px; height: 18px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
-      .bell-list { display: none; position: absolute; top: 30px; right: 0; background: white; border: 1px solid #ccc; padding: 10px; min-width: 200px; box-shadow: 0 4px 10px rgba(0,0,0,0.2); z-index: 100; }
-      .bell-list.show { display: block; }
-      .bell-item { padding: 5px 0; border-bottom: 1px solid #eee; font-size: 14px; }
-      .bell-item.urgent { color: #dc3545; font-weight: bold; }
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#f5f5f2">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+<title>Мои финансы</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#20231f;background:#f5f5f2}
+*{box-sizing:border-box}
+body{margin:0;padding:16px 14px 40px;max-width:720px;margin-inline:auto;overflow-x:hidden}
+h1{font-size:24px;margin:8px 0 4px}
+.sub{color:#686d66;margin:0 0 18px;font-size:14px}
+.panel{background:#fff;border:1px solid #e5e7e1;border-radius:16px;padding:18px;margin-bottom:16px;overflow:hidden}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.stat-card{background:#f4f5f1;border-radius:12px;padding:12px}
+.stat-label{display:block;font-size:12px;color:#686d66;margin-bottom:4px}
+.stat-value{display:block;font-size:20px;font-weight:700}
+.stat-card.bal-red{background:#fde8e6}
+.stat-card.bal-red .stat-value{color:#9d3027}
+.stat-card.bal-crimson{background:#f4dce6}
+.stat-card.bal-crimson .stat-value{color:#7b2044}
+.stat-card.bal-yellow{background:#fdf6e0}
+.stat-card.bal-yellow .stat-value{color:#8a6d1a}
+.stat-card.bal-green{background:#e6f3e9}
+.stat-card.bal-green .stat-value{color:#2c6e3f}
+.stat-card.bal-gold{background:#faf3dd}
+.stat-card.bal-gold .stat-value{color:#a67c00}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+input,select,textarea{width:100%;max-width:100%;min-width:0;min-height:48px;padding:10px 14px;border:1px solid #d8dcd4;border-radius:12px;background:#fff;color:#20231f;font-size:16px;font-family:inherit;outline:none}
+textarea{min-height:160px;resize:vertical;line-height:1.45}
+input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none}
+input:focus,select:focus,textarea:focus{border-color:#263c31}
+button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px;font-family:inherit;padding:13px 16px}
+.btn-primary{background:#263c31;color:#fff;width:100%;margin-top:16px}
+.btn-secondary{background:#eef0eb;color:#263329;flex:1}
+.btn-danger{background:#fff0ee;color:#9d3027;padding:8px 12px;font-size:14px}
+.btn-edit{background:#eaf1fb;color:#2b4a8b;padding:8px 12px;font-size:14px}
+.btn-icon{background:transparent;color:#263329;width:44px;height:44px;border-radius:50%;padding:0;font-size:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative}
+.btn-canvas{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.kind-btn,.cat-btn{background:#f4f5f1;border:1px solid #d8dcd4;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600;color:#263329}
+.kind-btn.active,.cat-btn.active{background:#263c31;border-color:#263c31;color:#fff}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.row>*{min-width:0}
+.muted{color:#70766e;font-size:13px}
+.date-human{font-size:13px;color:#686d66;margin-top:4px}
+.filters{display:flex;gap:10px;margin-top:12px}
+.filters select{min-height:44px}
+.day-head{display:flex;justify-content:space-between;align-items:center;margin:14px 0 2px;padding-bottom:4px;border-bottom:1px solid #e5e7e1}
+.day-head+.entry{border-top:0}
+.day-date{font-weight:600;font-size:14px}
+.day-pill{border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.p-red{background:#fde8e6;color:#9d3027}
+.p-yellow{background:#fdf6e0;color:#8a6d1a}
+.p-green{background:#e6f3e9;color:#2c6e3f}
+.entry{padding:14px 0;border-top:1px solid #eceee9}
+.entry-title{font-weight:600;overflow-wrap:anywhere}
+.entry-meta{font-size:12px;color:#737970;margin-top:4px}
+.amount{font-weight:700;white-space:nowrap}
+.empty{padding:20px 0;color:#777;font-size:14px;text-align:center}
+.actions{display:flex;gap:10px;margin-top:14px}
+#message{min-height:20px;color:#356345;font-size:14px;margin-top:10px}
+.version{color:#a8aca4;font-size:11px;text-align:center;padding-bottom:20px}
+/* Вкладки */
+.tabs{display:flex;gap:8px;margin:0 0 16px}
+.tab-btn{flex:1;background:#eef0eb;color:#263329;font-weight:600}
+.tab-btn.active{background:#263c31;color:#fff}
+.page{display:none}
+.page.visible{display:block}
+/* Колокольчик */
+.bell-dot{position:absolute;top:5px;right:5px;width:10px;height:10px;background:#d64541;border:2px solid #f5f5f2;border-radius:50%;display:none}
+.bell-dot.show{display:block}
+.bell-panel{display:none;margin-bottom:16px;background:#fff;border:1px solid #e5e7e1;border-radius:16px;padding:14px 18px}
+.bell-panel.open{display:block}
+.bell-item{padding:8px 0;border-top:1px solid #eceee9;font-size:14px}
+.bell-item:first-of-type{border-top:0}
+.bell-item.hot{color:#9d3027;font-weight:600}
+/* Календарь закрытий */
+.cal-item{padding:9px 0;border-top:1px solid #eceee9;font-size:14px;display:flex;justify-content:space-between;gap:10px}
+.cal-item:first-of-type{border-top:0}
+.cal-item.today{color:#9d3027;font-weight:600}
+.cal-item .cal-sum{white-space:nowrap;font-weight:700}
+/* Вклады */
+.deposit-card{background:#f4f5f1;border-radius:12px;padding:14px;margin-top:12px}
+.deposit-card.closed{opacity:.55;background:#eceee9}
+.dep-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dep-title{font-weight:700;overflow-wrap:anywhere}
+.dep-meta{font-size:13px;color:#686d66;margin-top:4px}
+.dep-sums{display:flex;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap}
+.dep-sums .big{font-size:17px;font-weight:700}
+.dep-sums .forecast{color:#2c6e3f;font-weight:600}
+.progress{height:6px;background:#e5e7e1;border-radius:3px;overflow:hidden;margin-top:12px}
+.progress>i{display:block;height:100%;background:#263c31;border-radius:3px}
+.dep-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.dep-actions button{padding:9px 12px;font-size:14px}
+.dep-history{display:none;margin-top:10px;font-size:13px;color:#5a5f58;border-top:1px dashed #d8dcd4;padding-top:8px}
+.dep-history.open{display:block}
+.dep-history div{padding:3px 0}
+/* Инвестиции */
+.inv-card{background:#f4f5f1;border-radius:12px;padding:14px;margin-top:12px}
+.inv-balance{font-size:22px;font-weight:700;margin:8px 0}
+/* Модалки */
+.modal{position:fixed;inset:0;background:rgba(32,35,31,.45);display:none;align-items:flex-end;justify-content:center;padding:0;z-index:50}
+.modal.open{display:flex}
+.modal-card{background:#fff;border-radius:16px 16px 0 0;padding:18px;width:100%;max-width:720px;max-height:88vh;overflow:auto}
+@media(min-width:600px){.modal{align-items:center;padding:16px}.modal-card{border-radius:16px}}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.modal-close{background:#eef0eb;border-radius:50%;width:40px;height:40px;padding:0;font-size:18px;flex-shrink:0}
+/* Заметки */
+#notesStatus{min-height:18px;font-size:13px;color:#70766e;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="row" style="margin-top:8px">
+  <h1 style="margin:0">Мои финансы</h1>
+  <div style="display:flex;gap:6px;flex-shrink:0">
+    <button class="btn-icon" type="button" id="bellBtn" title="Напоминания" aria-label="Напоминания">🔔<span class="bell-dot" id="bellDot"></span></button>
+    <button class="btn-icon" type="button" id="sync" title="Загрузить из таблицы" aria-label="Загрузить из таблицы">🔄</button>
+  </div>
+</div>
+<p class="sub">Записывай поступления и траты — они сохраняются на устройстве и уходят в облачную Таблицу.</p>
 
-      /* Форма */
-      .form-group { margin-bottom: 10px; }
-      label { display: block; margin-bottom: 5px; font-size: 14px; }
-      input, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; }
-      button.primary { width: 100%; padding: 12px; background: #007bff; color: white; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; margin-top: 10px; }
-      button.primary:hover { background: #0056b3; }
-      
-      /* Список записей */
-      .record-item { background: white; margin-bottom: 10px; padding: 10px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid #ccc; }
-      .record-item.income { border-left-color: #28a745; }
-      .record-item.expense { border-left-color: #dc3545; }
-      .record-item.saving { border-left-color: #ffc107; }
-      .record-item.deposit { border-left-color: #17a2b8; }
-      
-      /* Резервы - Вклады */
-      .deposit-card { background: white; margin-bottom: 15px; padding: 15px; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); border: 1px solid #eee; }
-      .deposit-card.closed { opacity: 0.6; background: #f9f9f9; }
-      .progress-bar { width: 100%; height: 6px; background: #e9ecef; border-radius: 3px; margin-top: 10px; overflow: hidden; }
-      .progress-fill { height: 100%; background: #007bff; width: 0%; transition: width 0.3s; }
-      
-      /* Модальные окна */
-      .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; }
-      .modal.show { display: flex; }
-      .modal-content { background: white; padding: 20px; border-radius: 12px; width: 90%; max-width: 400px; max-height: 80vh; overflow-y: auto; }
-      .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
-      .close-modal { cursor: pointer; font-size: 20px; }
-      
-      /* Календарь */
-      .calendar-block { background: white; padding: 15px; border-radius: 12px; margin-bottom: 20px; }
-      .calendar-item { padding: 8px 0; border-bottom: 1px solid #eee; }
-      .calendar-item.today { color: #dc3545; font-weight: bold; }
-    </style>
-  </head>
-  <body>
-    <div class="container">
-      <!-- Вкладки -->
-      <div class="tabs">
-        <button class="tab-btn active" onclick="switchTab('finance')">Финансы</button>
-        <button class="tab-btn" onclick="switchTab('reserves')">Резервы</button>
-      </div>
+<div class="bell-panel" id="bellPanel">
+  <strong>Напоминания</strong>
+  <div id="bellItems"></div>
+</div>
 
-      <!-- СТРАНИЦА ФИНАНСЫ -->
-      <div id="page-finance">
-        <div class="header-row">
-          <h2>Финансы</h2>
-          <div class="bell-container" onclick="toggleBell()">
-            <span class="bell-icon">🔔</span>
-            <span class="badge" id="bell-count" style="display:none;">0</span>
-            <div class="bell-list" id="bell-list">
-              <h4 style="margin:0 0 10px 0; font-size:16px;">Напоминания</h4>
-              <div id="bell-items"></div>
-            </div>
-          </div>
-        </div>
+<div class="tabs">
+  <button class="tab-btn active" type="button" data-tab="finance">Финансы</button>
+  <button class="tab-btn" type="button" data-tab="reserves">Резервы</button>
+</div>
 
-        <div class="summary-grid">
-          <div class="card"><h3>Остаток</h3><div class="val" id="sum-balance">0 ₽</div></div>
-          <div class="card"><h3>Подушка</h3><div class="val" id="sum-saving">0 ₽</div></div>
-          <div class="card"><h3>Вклады</h3><div class="val" id="sum-deposits">0 ₽</div></div>
-          <div class="card"><h3>Инвестиции</h3><div class="val" id="sum-investments">0 ₽</div></div>
-        </div>
+<!-- ================= СТРАНИЦА ФИНАНСЫ ================= -->
+<div class="page visible" id="pageFinance">
 
-        <div class="card">
-          <h3>Добавить запись</h3>
-          <div class="form-group">
-            <label>Тип</label>
-            <select id="type" onchange="updateCategoryOptions()">
-              <option value="expense">Расход</option>
-              <option value="income">Доход</option>
-              <option value="reserve">Резерв</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Категория</label>
-            <select id="category"></select>
-          </div>
-          <div class="form-group">
-            <label>Сумма</label>
-            <input type="number" id="amount" placeholder="0">
-          </div>
-          <div class="form-group">
-            <label>Дата</label>
-            <input type="date" id="date">
-          </div>
-          <div class="form-group">
-            <label>Примечание</label>
-            <input type="text" id="note" placeholder="Комментарий">
-          </div>
-          <button class="primary" onclick="saveRecord()">Сохранить</button>
-        </div>
-
-        <h3>История операций</h3>
-        <div id="records-list"></div>
-      </div>
-
-      <!-- СТРАНИЦА РЕЗЕРВЫ -->
-      <div id="page-reserves" style="display:none;">
-        <h2>Резервы</h2>
-        
-        <div class="summary-grid">
-          <div class="card"><h3>Подушка</h3><div class="val" id="res-sum-saving">0 ₽</div></div>
-          <div class="card"><h3>Вклады</h3><div class="val" id="res-sum-deposits">0 ₽</div></div>
-          <div class="card"><h3>Инвестиции</h3><div class="val" id="res-sum-investments">0 ₽</div></div>
-          <div class="card"><h3>К закрытию</h3><div class="val" id="res-sum-close">0 ₽</div></div>
-        </div>
-
-        <div class="calendar-block">
-          <h4>📅 Ближайшие закрытия</h4>
-          <div id="calendar-list"></div>
-        </div>
-
-        <h3>Вклады</h3>
-        <button class="primary" onclick="openDepositModal()">+ Новый вклад</button>
-        <div id="deposits-list"></div>
-
-        <h3>Инвестиции</h3>
-        <div class="deposit-card">
-          <h4>Общий баланс</h4>
-          <div style="font-size:24px; font-weight:bold; margin:10px 0;" id="inv-balance">0 ₽</div>
-          <button class="primary" style="background:#28a745" onclick="openInvestmentModal()">Обновить баланс</button>
-        </div>
-      </div>
+  <section class="panel">
+    <div class="row"><strong>Сводка за месяц</strong><input id="month" type="month" style="max-width:180px;flex-shrink:0"></div>
+    <div class="stats-grid">
+      <div class="stat-card"><span class="stat-label">Доходы</span><span class="stat-value" id="income">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Расходы</span><span class="stat-value" id="spent">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Подушка</span><span class="stat-value" id="savings">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Остаток</span><span class="stat-value" id="balance">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Вклады (сейчас)</span><span class="stat-value" id="depositsNow">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Инвестиции</span><span class="stat-value" id="investmentsNow">0 ₽</span></div>
     </div>
+    <p class="muted" id="categoryTotals" style="margin:14px 0 0"></p>
+  </section>
 
-    <!-- МОДАЛКА ВКЛАДА -->
-    <div class="modal" id="deposit-modal">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3 id="dep-title">Новый вклад</h3>
-          <span class="close-modal" onclick="closeModal('deposit-modal')">&times;</span>
-        </div>
-        <input type="hidden" id="dep-id">
-        <div class="form-group"><label>Название/Банк</label><input type="text" id="dep-name"></div>
-        <div class="form-group"><label>Дата открытия</label><input type="date" id="dep-open"></div>
-        <div class="form-group"><label>Дата закрытия</label><input type="date" id="dep-close"></div>
-        <div class="form-group"><label>Сумма (тело)</label><input type="number" id="dep-principal"></div>
-        <div class="form-group"><label>Ставка (%)</label><input type="number" id="dep-rate" step="0.1"></div>
-        <button class="primary" onclick="saveDeposit()">Сохранить</button>
+  <section class="panel">
+    <strong style="display:block;margin-bottom:6px">Добавить запись</strong>
+    <form id="form">
+      <label for="date">Дата</label>
+      <input id="date" type="date" required>
+      <div class="date-human" id="dateHuman"></div>
+
+      <label>Тип записи</label>
+      <div class="btn-canvas" id="kindButtons">
+        <button type="button" class="kind-btn" data-kind="expense">Расход</button>
+        <button type="button" class="kind-btn" data-kind="income">Доход</button>
+        <button type="button" class="kind-btn" data-kind="reserve">Резерв</button>
       </div>
-    </div>
 
-    <!-- МОДАЛКА ПРОЛОНГАЦИИ / СНЯТИЯ -->
-    <div class="modal" id="action-modal">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3 id="act-title">Действие по вкладу</h3>
-          <span class="close-modal" onclick="closeModal('action-modal')">&times;</span>
-        </div>
-        <input type="hidden" id="act-dep-id">
-        <div id="act-content"></div>
+      <label id="catLabel" style="display:none">Категория</label>
+      <div class="btn-canvas" id="catButtons" style="display:none"></div>
+
+      <label for="amount">Сумма, ₽</label>
+      <input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Например, 450" required>
+
+      <label for="note">Комментарий (необязательно)</label>
+      <input id="note" type="text" maxlength="90" placeholder="Например, продукты на неделю">
+
+      <button class="btn-primary" type="submit">Сохранить запись</button>
+    </form>
+    <div id="message" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" id="editPanel" style="display:none">
+    <strong style="display:block;margin-bottom:6px">Редактировать запись</strong>
+    <form id="editForm">
+      <label for="editDate">Дата</label>
+      <input id="editDate" type="date" required>
+      <div class="date-human" id="editDateHuman"></div>
+
+      <label>Тип записи</label>
+      <div class="btn-canvas" id="editKindButtons">
+        <button type="button" class="kind-btn" data-kind="expense">Расход</button>
+        <button type="button" class="kind-btn" data-kind="income">Доход</button>
+        <button type="button" class="kind-btn" data-kind="reserve">Резерв</button>
       </div>
-    </div>
 
-    <!-- МОДАЛКА ИНВЕСТИЦИЙ -->
-    <div class="modal" id="investment-modal">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h3>Баланс инвестиций</h3>
-          <span class="close-modal" onclick="closeModal('investment-modal')">&times;</span>
-        </div>
-        <div class="form-group"><label>Текущий баланс</label><input type="number" id="inv-amount"></div>
-        <button class="primary" onclick="saveInvestment()">Сохранить</button>
+      <label id="editCatLabel" style="display:none">Категория</label>
+      <div class="btn-canvas" id="editCatButtons" style="display:none"></div>
+
+      <label for="editAmount">Сумма, ₽</label>
+      <input id="editAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+
+      <label for="editNote">Комментарий (необязательно)</label>
+      <input id="editNote" type="text" maxlength="90">
+
+      <div class="actions">
+        <button class="btn-primary" type="submit">Сохранить изменения</button>
+        <button class="btn-secondary" type="button" id="editCancel">Отмена</button>
       </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="row"><strong>Записи за выбранный месяц</strong><span class="muted" id="count">0 записей</span></div>
+    <div class="filters">
+      <select id="filterKind">
+        <option value="all">Все типы</option>
+        <option value="expense">Расходы</option>
+        <option value="income">Доходы</option>
+        <option value="reserve">Резервы</option>
+      </select>
+      <select id="filterCategory"></select>
     </div>
+    <div id="entries"><div class="empty">Пока записей нет.</div></div>
+    <div class="actions">
+      <button class="btn-secondary" type="button" id="export">Скачать CSV</button>
+      <button class="btn-secondary" type="button" id="backup">Резервная копия</button>
+    </div>
+    <details style="margin-top:10px">
+      <summary class="muted" style="cursor:pointer">Восстановить из резервной копии</summary>
+      <label for="restore" style="margin:10px 0 6px">Выбери файл копии</label>
+      <input id="restore" type="file" accept="application/json,.json">
+    </details>
+  </section>
 
-    <script>
-      var VERSION='0.6.5';
-      var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
-      var SECRET='koshka-2026-tl48xq91';
-      var KEY='my-expenses-v1';
-      
-      var records = ;
-      var deposits = ;
-      var investments = ;
-      var bellItems = ;
+  <section class="panel">
+    <strong style="display:block;margin-bottom:6px">Заметки и идеи</strong>
+    <p class="muted" style="margin:0 0 4px">Запиши мысль сегодня — завтра сядем и разберём. Текст сохраняется в Таблицу и не меняется сам.</p>
+    <textarea id="notesArea" placeholder="Например: сделать автоматический отчёт за месяц по категориям…"></textarea>
+    <button class="btn-primary" type="button" id="notesSave">Сохранить заметку</button>
+    <div id="notesStatus" aria-live="polite"></div>
+  </section>
 
-      document.addEventListener('DOMContentLoaded', init);
+</div>
 
-      function init() {
-        var today = new Date();
-        document.getElementById('date').valueAsDate = today;
-        updateCategoryOptions();
-        loadData();
-      }
+<!-- ================= СТРАНИЦА РЕЗЕРВЫ ================= -->
+<div class="page" id="pageReserves">
 
-      function switchTab(tab) {
-        document.getElementById('page-finance').style.display = tab === 'finance' ? 'block' : 'none';
-        document.getElementById('page-reserves').style.display = tab === 'reserves' ? 'block' : 'none';
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
-        event.target.classList.add('active');
-        if (tab === 'reserves') renderReserves();
-      }
+  <section class="panel">
+    <strong>Сводка по резервам</strong>
+    <div class="stats-grid">
+      <div class="stat-card"><span class="stat-label">Подушка</span><span class="stat-value" id="resSavings">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Вклады (сейчас)</span><span class="stat-value" id="resDeposits">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Инвестиции</span><span class="stat-value" id="resInvestments">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">К закрытию вкладов</span><span class="stat-value" id="resClose">0 ₽</span></div>
+    </div>
+    <p class="muted" id="taxNote" style="margin:14px 0 0">К закрытию — прогноз по текущим ставкам, без учёта НДФЛ. Если доход по вкладам за год превысит необлагаемый лимит, налог придёт от банка — когда-нибудь 🙂</p>
+  </section>
 
-      function updateCategoryOptions() {
-        var type = document.getElementById('type').value;
-        var catSelect = document.getElementById('category');
-        catSelect.innerHTML = '';
-        if (type === 'reserve') {
-          ['Финансовая подушка', 'Вклад', 'Инвестиции'].forEach(c => {
-            var opt = document.createElement('option'); opt.value = c; opt.textContent = c; catSelect.appendChild(opt);
-          });
-        } else if (type === 'expense') {
-          ['Еда и вода','Регулярные траты','Бытовые траты','Транспорт','Здоровье','Развлечения','Подписки','Прочее'].forEach(c => {
-            var opt = document.createElement('option'); opt.value = c; opt.textContent = c; catSelect.appendChild(opt);
-          });
-        } else if (type === 'income') {
-          ['Зарплата','Другое поступление'].forEach(c => {
-            var opt = document.createElement('option'); opt.value = c; opt.textContent = c; catSelect.appendChild(opt);
-          });
-        }
-      }
+  <section class="panel">
+    <strong>Календарь закрытий</strong>
+    <div id="calendarList"></div>
+  </section>
 
-      function loadData() {
-        // Загрузка записей
-        fetch(ENDPOINT+'?token='+SECRET).then(r=>r.json()).then(data=>{
-          if(data.ok) { records = data.records; renderRecords(); calcSummary(); }
-        });
-        // Загрузка вкладов
-        fetch(ENDPOINT+'?action=getDeposits&token='+SECRET).then(r=>r.json()).then(data=>{
-          if(data.ok) { deposits = data.records; renderDeposits(); calcSummary(); }
-        });
-        // Загрузка инвестиций
-        fetch(ENDPOINT+'?action=getInvestments&token='+SECRET).then(r=>r.json()).then(data=>{
-          if(data.ok) { investments = data.records; renderInvestments(); calcSummary(); }
-        });
-      }
+  <section class="panel">
+    <div class="row"><strong>Вклады</strong><button class="btn-edit" type="button" id="newDeposit">+ Новый вклад</button></div>
+    <div id="depositsList"><div class="empty">Вкладов пока нет.</div></div>
+  </section>
 
-      function calcSummary() {
-        var sumBal = 0, sumSav = 0, sumDep = 0, sumInv = 0, sumClose = 0;
-        
-        // Считаем баланс из записей
-        records.forEach(r => {
-          if(r.kind === 'доход') sumBal += parseFloat(r.amount);
-          if(r.kind === 'расход') sumBal -= parseFloat(r.amount);
-          if(r.kind === 'подушка' || (r.kind === 'резерв' && r.category === 'Финансовая подушка')) sumSav += parseFloat(r.amount);
-          if(r.kind === 'вклад' || (r.kind === 'резерв' && r.category === 'Вклад')) sumDep += parseFloat(r.amount); // Это тело вклада
-          if(r.kind === 'инвестиции' || (r.kind === 'резерв' && r.category === 'Инвестиции')) sumInv += parseFloat(r.amount);
-        });
+  <section class="panel">
+    <strong>Инвестиции</strong>
+    <div class="inv-card">
+      <span class="stat-label">Текущий баланс</span>
+      <div class="inv-balance" id="invBalance">0 ₽</div>
+      <button class="btn-edit" type="button" id="investUpdate">Обновить баланс</button>
+    </div>
+    <p class="muted" style="margin-top:10px">Рыночные колебания в журнал не пишем — только твои переводы туда и обратно.</p>
+  </section>
 
-        // Считаем вклады (с процентами)
-        deposits.forEach(d => {
-          if(d.status === 'active') {
-            var cur = calcDepositValue(d);
-            sumDep += cur; // Перезаписываем тело на текущую сумму
-            sumClose += calcDepositValue(d, d.closeDate); // Прогноз к закрытию
-          }
-        });
+</div>
 
-        // Считаем инвестиции
-        investments.forEach(i => sumInv += i.currentBalance);
+<p class="version">версия 0.7.0 — GitHub Pages</p>
 
-        document.getElementById('sum-balance').textContent = money(sumBal);
-        document.getElementById('sum-saving').textContent = money(sumSav);
-        document.getElementById('sum-deposits').textContent = money(sumDep);
-        document.getElementById('sum-investments').textContent = money(sumInv);
-        
-        document.getElementById('res-sum-saving').textContent = money(sumSav);
-        document.getElementById('res-sum-deposits').textContent = money(sumDep);
-        document.getElementById('res-sum-investments').textContent = money(sumInv);
-        document.getElementById('res-sum-close').textContent = money(sumClose);
+<!-- ================= МОДАЛКА: НОВЫЙ ВКЛАД ================= -->
+<div class="modal" id="modalDeposit">
+  <div class="modal-card">
+    <div class="modal-head"><strong id="depTitle">Новый вклад</strong><button class="modal-close" type="button" id="depCloseBtn">✕</button></div>
+    <label for="depName">Название (банк или как удобно)</label>
+    <input id="depName" type="text" maxlength="60" placeholder="Например, ВТБ 13%">
+    <label for="depOpen">Дата открытия</label>
+    <input id="depOpen" type="date" required>
+    <label for="depClose">Дата закрытия</label>
+    <input id="depClose" type="date" required>
+    <label for="depPrincipal">Сумма, ₽</label>
+    <input id="depPrincipal" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+    <label for="depRate">Ставка, % годовых</label>
+    <input id="depRate" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+    <p class="muted" style="margin:10px 0 0">При сохранении в журнал уйдёт запись «Расход — Вклад» этой датой.</p>
+    <button class="btn-primary" type="button" id="depositSave">Открыть вклад</button>
+  </div>
+</div>
 
-        checkBell();
-      }
+<!-- ================= МОДАЛКА: ДЕЙСТВИЕ ПО ВКЛАДУ ================= -->
+<div class="modal" id="modalAction">
+  <div class="modal-card">
+    <div class="modal-head"><strong id="actTitle">Действие</strong><button class="modal-close" type="button" id="actCloseBtn">✕</button></div>
+    <div id="actBody"></div>
+  </div>
+</div>
 
-      function calcDepositValue(d, targetDateStr) {
-        var start = new Date(d.openDate);
-        var end = targetDateStr ? new Date(targetDateStr) : new Date();
-        var days = Math.floor((end - start) / (1000 * 60 * 60 * 24));
-        if(days < 0) days = 0;
-        var rate = parseFloat(d.rate) / 100;
-        // Простые проценты
-        return d.principal * (1 + rate * (days / 365));
-      }
+<!-- ================= МОДАЛКА: ИНВЕСТИЦИИ ================= -->
+<div class="modal" id="modalInvest">
+  <div class="modal-card">
+    <div class="modal-head"><strong>Баланс инвестиций</strong><button class="modal-close" type="button" id="invCloseBtn">✕</button></div>
+    <label for="invAmount">Новый баланс, ₽</label>
+    <input id="invAmount" type="number" step="0.01" inputmode="decimal" required>
+    <label for="invMove">Перевёл деньги (необязательно)</label>
+    <input id="invMove" type="number" step="0.01" inputmode="decimal" placeholder="Положил — со знаком плюс, снял — с минусом">
+    <p class="muted" style="margin:10px 0 0">Плюс уйдёт в журнал как «Расход — Инвестиции», минус — как «Доход». Само изменение курса в журнал не пишется.</p>
+    <button class="btn-primary" type="button" id="investSave">Сохранить</button>
+  </div>
+</div>
 
-      function renderRecords() {
-        var list = document.getElementById('records-list');
-        list.innerHTML = '';
-        // Сортировка по дате
-        var sorted = [...records].sort((a,b) => new Date(b.date) - new Date(a.date));
-        sorted.forEach(r => {
-          var cls = 'record-item';
-          if(r.kind === 'доход') cls += ' income';
-          if(r.kind === 'расход') cls += ' expense';
-          if(r.kind === 'подушка') cls += ' saving';
-          if(r.kind === 'вклад' || (r.kind === 'резерв' && r.category === 'Вклад')) cls += ' deposit';
-          
-          var html = `<div class="\${cls}">
-            <div>
-              <strong>\${r.category}</strong><br>
-              <small>\${humanDate(r.date)}</small>
-            </div>
-            <div style="text-align:right;">
-              <strong>\${money(r.amount)}</strong><br>
-              <small>\${r.note || ''}</small>
-            </div>
-          </div>`;
-          list.innerHTML += html;
-        });
-      }
-
-      function renderDeposits() {
-        var list = document.getElementById('deposits-list');
-        list.innerHTML = '';
-        deposits.forEach(d => {
-          var cls = d.status === 'closed' ? 'deposit-card closed' : 'deposit-card';
-          var curVal = calcDepositValue(d);
-          var closeVal = calcDepositValue(d, d.closeDate);
-          var earned = curVal - d.principal - (parseFloat(d.withdrawnInterest) || 0);
-          
-          var daysTotal = Math.floor((new Date(d.closeDate) - new Date(d.openDate)) / (1000*60*60*24));
-          var daysPassed = Math.floor((new Date() - new Date(d.openDate)) / (1000*60*60*24));
-          var progress = Math.min(100, Math.max(0, (daysPassed / daysTotal) * 100));
-
-          var html = `<div class="\${cls}">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <h4 style="margin:0;">\${d.name}</h4>
-              \${d.status === 'closed' ? '<span style="color:#999;font-size:12px;">Закрыт</span>' : ''}
-            </div>
-            <div style="font-size:14px;color:#666;">
-              Открыто: ${humanDate(d.openDate)} • Ставка: ${d.rate}% • Срок: \${daysTotal} дн.
-            </div>
-            <div style="margin:10px 0;font-size:18px;font-weight:bold;">Сейчас: \${money(curVal)}</div>
-            <div style="color:#28a745;margin-bottom:10px;">К закрытию: \${money(closeVal)}</div>
-            <div style="color:#666;margin-bottom:10px;">Начислено: ${money(earned)} (снято: ${money(d.withdrawnInterest || 0)})</div>
-            
-            <div class="progress-bar"><div class="progress-fill" style="width:\${progress}%"></div></div>
-            
-            <div style="margin-top:15px;display:flex;gap:10px;">
-              \${d.status === 'active' ? `
-                <button style="flex:1;padding:8px;" onclick="openActionModal('\${d.id}', 'prolong')">Продлить</button>
-                <button style="flex:1;padding:8px;background:#ffc107;color:#000;" onclick="openActionModal('\${d.id}', 'withdraw')">Снять %</button>
-              ` : ''}
-              ${d.status === 'active' ? `<button style="flex:1;padding:8px;background:#dc3545;color:white;" onclick="closeDeposit('${d.id}')">Закрыть</button>` : ''}
-              <button style="flex:1;padding:8px;" onclick="viewHistory('\${d.id}')">История</button>
-            </div>
-          </div>`;
-          list.innerHTML += html;
-        });
-      }
-
-      function renderInvestments() {
-        var total = investments.reduce((a,b) => a + (b.currentBalance || 0), 0);
-        document.getElementById('inv-balance').textContent = money(total);
-      }
-
-      function renderCalendar() {
-        var list = document.getElementById('calendar-list');
-        list.innerHTML = '';
-        var activeDeps = deposits.filter(d => d.status === 'active');
-        activeDeps.sort((a,b) => new Date(a.closeDate) - new Date(b.closeDate));
-        
-        activeDeps.slice(0, 5).forEach(d => {
-          var isToday = new Date(d.closeDate).toDateString() === new Date().toDateString();
-          var cls = isToday ? 'calendar-item today' : 'calendar-item';
-          var earned = calcDepositValue(d, d.closeDate) - d.principal;
-          list.innerHTML += `<div class="${cls}">${humanDate(d.closeDate)} — ${d.name} (+${money(earned)})</div>`;
-        });
-      }
-
-      function renderReserves() {
-        renderDeposits();
-        renderInvestments();
-        renderCalendar();
-      }
-
-      // --- ЛОГИКА ДЕЙСТВИЙ ---
-
-      function openDepositModal(id) {
-        var modal = document.getElementById('deposit-modal');
-        if(id) {
-          var d = deposits.find(x => x.id == id);
-          document.getElementById('dep-title').textContent = 'Редактировать вклад';
-          document.getElementById('dep-id').value = d.id;
-          document.getElementById('dep-name').value = d.name;
-          document.getElementById('dep-open').value = d.openDate;
-          document.getElementById('dep-close').value = d.closeDate;
-          document.getElementById('dep-principal').value = d.principal;
-          document.getElementById('dep-rate').value = d.rate;
-        } else {
-          document.getElementById('dep-title').textContent = 'Новый вклад';
-          document.getElementById('dep-id').value = '';
-          document.getElementById('dep-name').value = '';
-          document.getElementById('dep-open').valueAsDate = new Date();
-          document.getElementById('dep-close').valueAsDate = new Date(new Date().setMonth(new Date().getMonth() + 1));
-          document.getElementById('dep-principal').value = '';
-          document.getElementById('dep-rate').value = '';
-        }
-        modal.classList.add('show');
-      }
-
-      function saveDeposit() {
-        var id = document.getElementById('dep-id').value || new Date().getTime();
-        var d = {
-          id: id,
-          name: document.getElementById('dep-name').value,
-          openDate: document.getElementById('dep-open').value,
-          closeDate: document.getElementById('dep-close').value,
-          principal: parseFloat(document.getElementById('dep-principal').value),
-          rate: parseFloat(document.getElementById('dep-rate').value),
-          withdrawnInterest: 0,
-          status: 'active',
-          history: [{date: new Date().toISOString(), action: 'created', details: 'Вклад открыт'}],
-          lastUpdated: new Date().getTime()
-        };
-
-        // Если это новый вклад, создаем запись в журнале (Расход)
-        if(!document.getElementById('dep-id').value) {
-          sendToSheet({
-            token: SECRET,
-            kind: 'резерв',
-            category: 'Вклад',
-            amount: d.principal,
-            date: d.openDate,
-            note: d.name
-          });
-        }
-
-        // Сохраняем в таблицу вкладов
-        fetch(ENDPOINT, {
-          method: 'POST',
-          headers: {'Content-Type': 'text/plain'},
-          body: JSON.stringify({token: SECRET, action: 'saveDeposit', id: d.id, name:d.name, openDate:d.openDate, closeDate:d.closeDate, principal:d.principal, rate:d.rate, withdrawnInterest:d.withdrawnInterest, status:d.status, history:d.history, lastUpdated:d.lastUpdated})
-        }).then(() => { loadData(); closeModal('deposit-modal'); });
-      }
-
-      function openActionModal(id, type) {
-        var d = deposits.find(x => x.id == id);
-        var content = document.getElementById('act-content');
-        document.getElementById('act-dep-id').value = id;
-        
-        if(type
+<script src="app.js?v=0.7.0"></script>
+</body>
+</html>
