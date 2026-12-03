@@ -8,7 +8,7 @@
 // ================= НАСТРОЙКИ =================
 const SECRET = 'koshka-2026-tl48xq91';
 // ВСТАВЬ СЮДА URL СВОЕГО WEB APP (из меню "Развернуть" в редакторе скриптов)
-const API_URL = 'https://script.google.com/macros/s/AKfycbx.../exec'; 
+const API_URL = 'https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec'; 
 // =============================================
 
 // Ссылки на DOM-элементы
