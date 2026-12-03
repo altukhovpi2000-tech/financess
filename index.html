@@ -36,7 +36,10 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
 .btn-secondary{background:#eef0eb;color:#263329;flex:1}
 .btn-danger{background:#fff0ee;color:#9d3027;padding:8px 12px;font-size:14px}
 .btn-edit{background:#eaf1fb;color:#2b4a8b;padding:8px 12px;font-size:14px}
-.btn-icon{background:transparent;color:#263329;width:44px;height:44px;border-radius:50%;padding:0;font-size:20px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.btn-icon{background:transparent;color:#263329;width:44px;height:44px;border-radius:50%;padding:0;font-size:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.btn-canvas{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.kind-btn,.cat-btn{background:#f4f5f1;border:1px solid #d8dcd4;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600;color:#263329}
+.kind-btn.active,.cat-btn.active{background:#263c31;border-color:#263c31;color:#fff}
 .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .row>*{min-width:0}
 .muted{color:#70766e;font-size:13px}
@@ -85,26 +88,15 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
     <input id="date" type="date" required>
     <div class="date-human" id="dateHuman"></div>
 
-    <label for="kind">Тип записи</label>
-    <select id="kind">
-      <option value="expense">Расход</option>
-      <option value="income">Доход</option>
-      <option value="saving">В подушку безопасности</option>
-    </select>
+    <label>Тип записи</label>
+    <div class="btn-canvas" id="kindButtons">
+      <button type="button" class="kind-btn" data-kind="expense">Расход</button>
+      <button type="button" class="kind-btn" data-kind="income">Доход</button>
+      <button type="button" class="kind-btn" data-kind="saving">Финансовая подушка</button>
+    </div>
 
-    <label for="category">Категория</label>
-    <select id="category">
-      <option>Еда и вода</option>
-      <option>Регулярные траты</option>
-      <option>Бытовые траты</option>
-      <option>Транспорт</option>
-      <option>Здоровье</option>
-      <option>Развлечения</option>
-      <option>Подписки</option>
-      <option>Прочее</option>
-      <option>Зарплата</option>
-      <option>Другое поступление</option>
-    </select>
+    <label id="catLabel" for="catButtons" style="display:none">Категория</label>
+    <div class="btn-canvas" id="catButtons" style="display:none"></div>
 
     <label for="amount">Сумма, ₽</label>
     <input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Например, 450" required>
@@ -125,15 +117,15 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
     <input id="editDate" type="date" required>
     <div class="date-human" id="editDateHuman"></div>
 
-    <label for="editKind">Тип записи</label>
-    <select id="editKind">
-      <option value="expense">Расход</option>
-      <option value="income">Доход</option>
-      <option value="saving">В подушку безопасности</option>
-    </select>
+    <label>Тип записи</label>
+    <div class="btn-canvas" id="editKindButtons">
+      <button type="button" class="kind-btn" data-kind="expense">Расход</button>
+      <button type="button" class="kind-btn" data-kind="income">Доход</button>
+      <button type="button" class="kind-btn" data-kind="saving">Финансовая подушка</button>
+    </div>
 
-    <label for="editCategory">Категория</label>
-    <select id="editCategory"></select>
+    <label id="editCatLabel" for="editCatButtons" style="display:none">Категория</label>
+    <div class="btn-canvas" id="editCatButtons" style="display:none"></div>
 
     <label for="editAmount">Сумма, ₽</label>
     <input id="editAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required>
@@ -172,8 +164,8 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
   <p class="muted" style="margin-bottom:0">Записи хранятся на устройстве и дублируются в Google Таблицу «Финансы». Отчёт строится скриптом make_expenses.py.</p>
 </section>
 
-<p class="version">версия 0.6.3 — GitHub Pages</p>
+<p class="version">версия 0.6.5 — GitHub Pages</p>
 
-<script src="app.js?v=0.6.3"></script>
+<script src="app.js?v=0.6.5"></script>
 </body>
 </html>
