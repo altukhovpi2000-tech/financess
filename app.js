@@ -1,6 +1,5 @@
 (function(){
   var VERSION='0.6.0';
-  // ВСТАВЬ СЮДА СВОЙ URL ИЗ DEPLOY В APPS SCRIPT
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -19,22 +18,23 @@
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   }
 
+  // «2026-11-21» -> «21 ноября 2026»
   function humanDate(s){
     var p=String(s).split('-');
     if(p.length!==3){return String(s);}
-    return Number(p)+' '+MONTHS[Number(p)-1]+' '+p;
+    return Number(p[2])+' '+MONTHS[Number(p[1])-1]+' '+p[0];
   }
 
   el('date').value=localDate(today);
   el('month').value=localDate(today).slice(0,7);
 
   var editingId=null;
-  var records=;
+  var records=[];
   try{
     var stored=localStorage.getItem(KEY);
     if(stored){records=JSON.parse(stored);}
-    if(!Array.isArray(records)){records=;}
-  }catch(e){records=;}
+    if(!Array.isArray(records)){records=[];}
+  }catch(e){records=[];}
 
   function persist(){
     try{localStorage.setItem(KEY,JSON.stringify(records));}
@@ -58,7 +58,7 @@
     if(kind==='подушка')return 'saving';
     return 'expense';
   }
-  
+
   var CATS_EXPENSE=['Еда и вода','Регулярные траты','Бытовые траты','Транспорт','Здоровье','Развлечения','Подписки','Прочее'];
   var CATS_INCOME=['Зарплата','Другое поступление'];
 
@@ -77,11 +77,27 @@
 
   el('kind').addEventListener('change',updateCategories);
 
+  function fillFilterCategories(){
+    var sel=el('filterCategory');
+    var opts='<option value="all">Все категории</option>';
+    CATS_EXPENSE.concat(CATS_INCOME).forEach(function(c){
+      opts+='<option value="'+c+'">'+safe(c)+'</option>';
+    });
+    opts+='<option value="—">— (подушка)</option>';
+    sel.innerHTML=opts;
+  }
+
+  var MONTHS_EN={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
   function normDateStr(v){
     var s=String(v);
-    if(/^\d{4}-\d{2}-\d{2}\$/.test(s))return s.slice(0,10);
-    var m=s.match(/^(\d{2})\.(\d{2})\.(\d{4})\$/);
-    if(m)return m+'-'+m+'-'+m;
+    if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);
+    var m=s.match(/^(\d{2})\.(\d{2})\.(\d{4})/);
+    if(m)return m[3]+'-'+m[2]+'-'+m[1];
+    m=s.match(/[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?/);
+    if(m){
+      var mo=MONTHS_EN[m[1].toLowerCase()];
+      if(mo)return (m[3]||String(new Date().getFullYear()))+'-'+String(mo).padStart(2,'0')+'-'+String(Number(m[2])).padStart(2,'0');
+    }
     return s.slice(0,10);
   }
 
@@ -112,34 +128,21 @@
       .then(function(r){return r.json();})
       .then(function(data){
         if(!data.ok){throw new Error(data.error||'bad');}
-        var raw=data.records.length;
         var fresh=data.records.map(function(r){
-          // Нормализация данных из таблицы
-          var date = normDateStr(r.date);
-          var kind = kindCode(String(r.kind).trim().toLowerCase());
-          var category = String(r.category);
-          var amount = Number(r.amount);
-          var note = r.note || '';
-          var id = r.id || Date.now();
-          
-          return {id:Number(id),date:date,kind:kind,category:category,amount:amount,note:note};
+          return {id:Number(r.id)||Date.now(),date:normDateStr(r.date),kind:kindCode(String(r.kind).trim().toLowerCase()),category:String(r.category),amount:Number(r.amount),note:r.note||''};
         }).filter(function(r){
-          return /^\d{4}-\d{2}-\d{2}\$/.test(r.date) && isFinite(r.amount) && r.amount > 0;
+          return /^\d{4}-\d{2}-\d{2}$/.test(r.date)&&isFinite(r.amount)&&r.amount>0;
         });
-        
-        // Удаление дублей по ID
         var seen={};
         fresh=fresh.filter(function(r){
           if(seen[r.id]){return false;}
           seen[r.id]=true;
           return true;
         });
-        
         records=fresh;
         persist();
         render();
-        var sample=raw>0 ? ' Пример: ['+String(data.records.date)+' | '+String(data.records.kind)+' | '+String(data.records.category)+' | '+String(data.records.amount)+']' : '';
-        el('message').textContent='Диагностика: пришло '+raw+', прошло фильтр '+records.length+' (версия '+VERSION+').'+sample;
+        el('message').textContent='Загружено из таблицы: '+fresh.length+' записей.';
       })
       .catch(function(){
         el('message').textContent=silent?'':'Не удалось загрузить из таблицы. Проверь интернет и попробуй ещё раз.';
@@ -148,11 +151,20 @@
 
   function render(){
     var m=el('month').value;
-    var list=records.filter(function(r){return r.date.slice(0,7)===m;});
-    list.sort(function(a,b){return b.date.localeCompare(a.date)||b.id-a.id;});
+    var fk=el('filterKind').value;
+    var fc=el('filterCategory').value;
+
+    var monthList=records.filter(function(r){return r.date.slice(0,7)===m;});
+    monthList.sort(function(a,b){return b.date.localeCompare(a.date)||b.id-a.id;});
+
+    var list=monthList.filter(function(r){
+      if(fk!=='all'&&r.kind!==fk){return false;}
+      if(fc!=='all'&&r.category!==fc){return false;}
+      return true;
+    });
 
     function sum(type){
-      return list.filter(function(r){return r.kind===type;}).reduce(function(a,r){return a+r.amount;},0);
+      return monthList.filter(function(r){return r.kind===type;}).reduce(function(a,r){return a+r.amount;},0);
     }
     var income=sum('income'),spent=sum('expense'),saving=sum('saving');
 
@@ -163,14 +175,14 @@
     el('balance').textContent=money(balance);
 
     var card=el('balance').closest('.stat-card');
-    card.classList.remove('bal-red','bal-yellow','bal-green','bal-gold');
-    if(balance<=-10000){card.classList.add('bal-red');}
-    else if(balance<5000){card.classList.add('bal-yellow');}
-    else if(balance<=10000){card.classList.add('bal-green');}
-    else{card.classList.add('bal-gold');}
+    card.classList.remove('bal-red','bal-yellow','bal-green','bal-gold','bal-crimson');
+    if(balance<-5000){card.classList.add('bal-crimson');}
+    else if(balance<=0){card.classList.add('bal-red');}
+    else if(balance<=5000){card.classList.add('bal-yellow');}
+    else{card.classList.add('bal-green');}
 
     var cats={};
-    list.filter(function(r){return r.kind==='expense';}).forEach(function(r){
+    monthList.filter(function(r){return r.kind==='expense';}).forEach(function(r){
       if(!cats[r.category]){cats[r.category]=0;}
       cats[r.category]+=r.amount;
     });
@@ -179,14 +191,30 @@
     });
     el('categoryTotals').innerHTML=parts.length?parts.join(' · '):'Расходов по категориям пока нет.';
 
-    el('count').textContent=list.length+' записей';
+    el('count').textContent=list.length+' записей'+(list.length!==monthList.length?' (из '+monthList.length+')':'');
 
     if(!list.length){
-      el('entries').innerHTML='<div class="empty">За этот месяц записей пока нет.</div>';
+      el('entries').innerHTML='<div class="empty">'+(monthList.length?'Под фильтр ничего не попало.':'За этот месяц записей пока нет.')+'</div>';
       return;
     }
+
+    var daySums={};
+    monthList.forEach(function(r){
+      if(r.kind!=='expense'){return;}
+      if(!daySums[r.date]){daySums[r.date]=0;}
+      daySums[r.date]+=r.amount;
+    });
+
     var html='';
+    var currentDay=null;
     list.forEach(function(r){
+      if(r.date!==currentDay){
+        currentDay=r.date;
+        var ds=daySums[r.date]||0;
+        var pillCls=ds>5000?'p-red':(ds>1000?'p-yellow':'p-green');
+        html+='<div class="day-head"><span class="day-date">'+safe(humanDate(r.date))+'</span>'
+          +'<span class="day-pill '+pillCls+'">Расходы: '+money(ds)+'</span></div>';
+      }
       var label=r.kind==='income'?'Доход':(r.kind==='saving'?'Подушка безопасности':'Расход');
       var sign=r.kind==='expense'?'−':'+';
       html+='<div class="entry"><div class="row">'
@@ -305,6 +333,8 @@
   el('editCancel').addEventListener('click',function(){el('editPanel').style.display='none';});
 
   el('month').addEventListener('change',render);
+  el('filterKind').addEventListener('change',render);
+  el('filterCategory').addEventListener('change',render);
 
   el('sync').addEventListener('click',function(){loadFromSheet(false);});
 
@@ -335,7 +365,7 @@
   });
 
   el('restore').addEventListener('change',function(e){
-    var f=e.target.files;
+    var f=e.target.files[0];
     if(!f){return;}
     f.text().then(function(text){
       var data=JSON.parse(text);
@@ -353,6 +383,7 @@
   });
 
   updateCategories();
+  fillFilterCategories();
   render();
   loadFromSheet(true);
 })();
