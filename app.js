@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.6.3';
+  var VERSION='0.6.5';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -66,21 +66,6 @@
 
   var CATS_EXPENSE=['Еда и вода','Регулярные траты','Бытовые траты','Транспорт','Здоровье','Развлечения','Подписки','Прочее'];
   var CATS_INCOME=['Зарплата','Другое поступление'];
-
-  function updateCategories(){
-    var kind=el('kind').value;
-    var sel=el('category');
-    if(kind==='saving'){
-      sel.innerHTML='<option value="—">—</option>';
-      sel.disabled=true;
-      return;
-    }
-    var list=(kind==='income')?CATS_INCOME:CATS_EXPENSE;
-    sel.innerHTML=list.map(function(c){return '<option value="'+c+'">'+safe(c)+'</option>';}).join('');
-    sel.disabled=false;
-  }
-
-  el('kind').addEventListener('change',updateCategories);
 
   function fillFilterCategories(){
     var sel=el('filterCategory');
@@ -154,6 +139,108 @@
       });
   }
 
+  // ---------- Кнопки «Тип записи» и «Категория» (форма добавления) ----------
+  var pickedKind=null;
+  var pickedCategory=null;
+
+  function markKind(kindBox,activeKind){
+    Array.prototype.forEach.call(kindBox.querySelectorAll('.kind-btn'),function(b){
+      b.classList.toggle('active',b.getAttribute('data-kind')===activeKind);
+    });
+  }
+
+  function renderAddKind(){
+    markKind(el('kindButtons'),pickedKind);
+  }
+
+  function renderAddCats(){
+    var box=el('catButtons');
+    var lbl=el('catLabel');
+    box.innerHTML='';
+    if(!pickedKind||pickedKind==='saving'){
+      if(pickedKind==='saving'){pickedCategory='—';}
+      lbl.style.display='none';
+      box.style.display='none';
+      return;
+    }
+    var list=(pickedKind==='income')?CATS_INCOME:CATS_EXPENSE;
+    lbl.style.display='block';
+    box.style.display='flex';
+    list.forEach(function(c){
+      var b=document.createElement('button');
+      b.type='button';
+      b.className='cat-btn'+(pickedCategory===c?' active':'');
+      b.textContent=c;
+      b.addEventListener('click',function(){pickedCategory=c;renderAddCats();});
+      box.appendChild(b);
+    });
+  }
+
+  el('kindButtons').addEventListener('click',function(e){
+    var b=e.target.closest('.kind-btn');
+    if(!b){return;}
+    var k=b.getAttribute('data-kind');
+    if(pickedKind===k){ // повторное нажатие — свернуть
+      pickedKind=null;
+      pickedCategory=null;
+    }else{
+      pickedKind=k;
+      pickedCategory=null;
+    }
+    renderAddKind();
+    renderAddCats();
+  });
+
+  // ---------- Кнопки «Тип записи» и «Категория» (форма редактирования) ----------
+  var editPickedKind=null;
+  var editPickedCategory=null;
+
+  function renderEditKind(){
+    markKind(el('editKindButtons'),editPickedKind);
+  }
+
+  function renderEditCats(){
+    var box=el('editCatButtons');
+    var lbl=el('editCatLabel');
+    box.innerHTML='';
+    if(!editPickedKind||editPickedKind==='saving'){
+      if(editPickedKind==='saving'){editPickedCategory='—';}
+      lbl.style.display='none';
+      box.style.display='none';
+      return;
+    }
+    var list=(editPickedKind==='income')?CATS_INCOME.slice():CATS_EXPENSE.slice();
+    if(editPickedCategory&&editPickedCategory!=='—'&&list.indexOf(editPickedCategory)<0){
+      list.unshift(editPickedCategory);
+    }
+    lbl.style.display='block';
+    box.style.display='flex';
+    list.forEach(function(c){
+      var b=document.createElement('button');
+      b.type='button';
+      b.className='cat-btn'+(editPickedCategory===c?' active':'');
+      b.textContent=c;
+      b.addEventListener('click',function(){editPickedCategory=c;renderEditCats();});
+      box.appendChild(b);
+    });
+  }
+
+  el('editKindButtons').addEventListener('click',function(e){
+    var b=e.target.closest('.kind-btn');
+    if(!b){return;}
+    var k=b.getAttribute('data-kind');
+    if(editPickedKind===k){
+      editPickedKind=null;
+      editPickedCategory=null;
+    }else{
+      editPickedKind=k;
+      editPickedCategory=null;
+    }
+    renderEditKind();
+    renderEditCats();
+  });
+
+  // ---------- Список ----------
   function render(){
     var m=el('month').value;
     var fk=el('filterKind').value;
@@ -233,21 +320,27 @@
     el('entries').innerHTML=html;
   }
 
+  // ---------- Форма добавления ----------
   el('form').addEventListener('submit',function(e){
     e.preventDefault();
+    if(!pickedKind){
+      el('message').textContent='Выбери тип записи.';
+      return;
+    }
+    if(pickedKind!=='saving'&&!pickedCategory){
+      el('message').textContent='Выбери категорию.';
+      return;
+    }
     var amount=Number(el('amount').value);
     if(!Number.isFinite(amount)||amount<=0){
       el('message').textContent='Введи сумму больше нуля.';
       return;
     }
-    var kind=el('kind').value;
-    var category=el('category').value;
-    if(kind==='saving'){category='—';}
     var rec={
       id:Date.now()+Math.floor(Math.random()*1000),
       date:el('date').value,
-      kind:kind,
-      category:category,
+      kind:pickedKind,
+      category:pickedKind==='saving'?'—':pickedCategory,
       amount:amount,
       note:el('note').value.trim()
     };
@@ -258,14 +351,18 @@
     sendToSheet(rec);
     el('amount').value='';
     el('note').value='';
+    pickedKind=null;
+    pickedCategory=null;
+    renderAddKind();
+    renderAddCats();
   });
 
   el('date').addEventListener('change',syncDateHuman);
-
   el('editDate').addEventListener('change',function(){
     el('editDateHuman').textContent=el('editDate').value?humanDate(el('editDate').value):'';
   });
 
+  // ---------- Кнопки в списке ----------
   el('entries').addEventListener('click',function(e){
     var d=e.target.closest('[data-del]');
     if(d){
@@ -289,49 +386,39 @@
     el('editId').value=rec.id;
     el('editDate').value=rec.date;
     el('editDateHuman').textContent=humanDate(rec.date);
-    el('editKind').value=rec.kind;
-    fillEditCategories(rec.kind,rec.category);
+    editPickedKind=rec.kind;
+    editPickedCategory=(rec.kind==='saving')?'—':rec.category;
+    renderEditKind();
+    renderEditCats();
     el('editAmount').value=rec.amount;
     el('editNote').value=rec.note||'';
     el('editPanel').style.display='block';
     el('editPanel').scrollIntoView({behavior:'smooth',block:'start'});
   });
 
-  function fillEditCategories(kind,selected){
-    var sel=el('editCategory');
-    if(kind==='saving'){
-      sel.innerHTML='<option value="—">—</option>';
-      sel.disabled=true;
-    }else{
-      var list=(kind==='income')?CATS_INCOME:CATS_EXPENSE;
-      sel.innerHTML=list.map(function(c){return '<option value="'+c+'">'+safe(c)+'</option>';}).join('');
-      sel.disabled=false;
-      if(selected&&selected!=='—'&&list.indexOf(selected)<0){
-        sel.insertAdjacentHTML('afterbegin','<option value="'+safe(selected)+'">'+safe(selected)+'</option>');
-      }
-    }
-    if(selected){sel.value=selected;}
-  }
-
-  el('editKind').addEventListener('change',function(){fillEditCategories(el('editKind').value,'');});
-
+  // ---------- Форма редактирования ----------
   el('editForm').addEventListener('submit',function(e){
     e.preventDefault();
     var idx=-1;
     for(var i=0;i<records.length;i++){if(records[i].id===editingId){idx=i;break;}}
     if(idx<0){el('editPanel').style.display='none';return;}
+    if(!editPickedKind){
+      el('message').textContent='Выбери тип записи.';
+      return;
+    }
+    if(editPickedKind!=='saving'&&!editPickedCategory){
+      el('message').textContent='Выбери категорию.';
+      return;
+    }
     var amount=Number(el('editAmount').value);
     if(!Number.isFinite(amount)||amount<=0){
       el('message').textContent='Введи сумму больше нуля.';
       return;
     }
-    var kind=el('editKind').value;
-    var category=el('editCategory').value;
-    if(kind==='saving'){category='—';}
     var rec=records[idx];
     rec.date=el('editDate').value;
-    rec.kind=kind;
-    rec.category=category;
+    rec.kind=editPickedKind;
+    rec.category=editPickedKind==='saving'?'—':editPickedCategory;
     rec.amount=amount;
     rec.note=el('editNote').value.trim();
     persist();
@@ -394,8 +481,11 @@
     e.target.value='';
   });
 
-  updateCategories();
   fillFilterCategories();
+  renderAddKind();
+  renderAddCats();
+  renderEditKind();
+  renderEditCats();
   render();
   loadFromSheet(true);
 })();
