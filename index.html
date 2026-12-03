@@ -1,151 +1,148 @@
 <!doctype html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#f5f5f2">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
-<title>Мои расходы</title>
-<style>
-:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#20231f;background:#f5f5f2}
-*{box-sizing:border-box}
-body{margin:0;padding:16px 14px 40px;max-width:720px;margin-inline:auto;overflow-x:hidden}
-h1{font-size:24px;margin:8px 0 4px}
-.sub{color:#686d66;margin:0 0 18px;font-size:14px}
-.panel{background:#fff;border:1px solid #e5e7e1;border-radius:16px;padding:18px;margin-bottom:16px;overflow:hidden}
-.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
-.stat-card{background:#f4f5f1;border-radius:12px;padding:12px}
-.stat-label{display:block;font-size:12px;color:#686d66;margin-bottom:4px}
-.stat-value{display:block;font-size:20px;font-weight:700}
-.stat-card.bal-red{background:#fde8e6}
-.stat-card.bal-red .stat-value{color:#9d3027}
-.stat-card.bal-yellow{background:#fdf6e0}
-.stat-card.bal-yellow .stat-value{color:#8a6d1a}
-.stat-card.bal-green{background:#e6f3e9}
-.stat-card.bal-green .stat-value{color:#2c6e3f}
-.stat-card.bal-gold{background:#faf3dd}
-.stat-card.bal-gold .stat-value{color:#a67c00}
-label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
-input,select{width:100%;max-width:100%;min-width:0;min-height:48px;padding:10px 14px;border:1px solid #d8dcd4;border-radius:12px;background:#fff;color:#20231f;font-size:16px;font-family:inherit;outline:none}
-input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none}
-input:focus,select:focus{border-color:#263c31}
-button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px;font-family:inherit;padding:13px 16px}
-.btn-primary{background:#263c31;color:#fff;width:100%;margin-top:16px}
-.btn-secondary{background:#eef0eb;color:#263329;flex:1}
-.btn-danger{background:#fff0ee;color:#9d3027;padding:8px 12px;font-size:14px}
-.btn-edit{background:#eaf1fb;color:#2b4a8b;padding:8px 12px;font-size:14px}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.row>*{min-width:0}
-.muted{color:#70766e;font-size:13px}
-.entry{padding:14px 0;border-top:1px solid #eceee9}
-.entry:first-child{border-top:0}
-.entry-title{font-weight:600;overflow-wrap:anywhere}
-.entry-meta{font-size:12px;color:#737970;margin-top:4px}
-.amount{font-weight:700;white-space:nowrap}
-.empty{padding:20px 0;color:#777;font-size:14px;text-align:center}
-.actions{display:flex;gap:10px;margin-top:14px}
-#message{min-height:20px;color:#356345;font-size:14px;margin-top:10px}
-.version{color:#a8aca4;font-size:11px;text-align:center;padding-bottom:20px}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f5f2">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:;">
+  <title>Мои финансы</title>
+  <style>
+    :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#20231f;background:#f5f5f2}
+    *{box-sizing:border-box}
+    body{margin:0;padding:16px 14px 40px;max-width:720px;margin-inline:auto;overflow-x:hidden}
+    h1{font-size:24px;margin:8px 0 4px}
+    .sub{color:#686d66;margin:0 0 18px;font-size:14px}
+    .panel{background:#fff;border:1px solid #e5e7e1;border-radius:16px;padding:18px;margin-bottom:16px;overflow:hidden}
+    .stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+    .stat-card{background:#f4f5f1;border-radius:12px;padding:12px}
+    .stat-label{display:block;font-size:12px;color:#686d66;margin-bottom:4px}
+    .stat-value{display:block;font-size:20px;font-weight:700}
+    .stat-card.bal-red{background:#fde8e6}
+    .stat-card.bal-red .stat-value{color:#9d3027}
+    .stat-card.bal-yellow{background:#fdf6e0}
+    .stat-card.bal-yellow .stat-value{color:#8a6d1a}
+    .stat-card.bal-green{background:#e6f3e9}
+    .stat-card.bal-green .stat-value{color:#2c6e3f}
+    .stat-card.bal-gold{background:#faf3dd}
+    .stat-card.bal-gold .stat-value{color:#a67c00}
+    label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+    input,select{width:100%;max-width:100%;min-width:0;min-height:48px;padding:10px 14px;border:1px solid #d8dcd4;border-radius:12px;background:#fff;color:#20231f;font-size:16px;font-family:inherit;outline:none}
+    input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none}
+    input:focus,select:focus{border-color:#263c31}
+    button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px;font-family:inherit;padding:13px 16px}
+    .btn-primary{background:#263c31;color:#fff;width:100%;margin-top:16px}
+    .btn-secondary{background:#eef0eb;color:#263329;flex:1}
+    .btn-danger{background:#fff0ee;color:#9d3027;padding:8px 12px;font-size:14px}
+    .btn-edit{background:#eaf1fb;color:#2b4a8b;padding:8px 12px;font-size:14px}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+    .row>*{min-width:0}
+    .muted{color:#70766e;font-size:13px}
+    .entry{padding:14px 0;border-top:1px solid #eceee9}
+    .entry:first-child{border-top:0}
+    .entry-title{font-weight:600;overflow-wrap:anywhere}
+    .entry-meta{font-size:12px;color:#737970;margin-top:4px}
+    .amount{font-weight:700;white-space:nowrap}
+    .empty{padding:20px 0;color:#777;font-size:14px;text-align:center}
+    .actions{display:flex;gap:10px;margin-top:14px}
+    #message{min-height:20px;color:#356345;font-size:14px;margin-top:10px}
+    .version{color:#a8aca4;font-size:11px;text-align:center;padding-bottom:20px}
+  </style>
 </head>
 <body>
-<h1>Мои финансы</h1>
-<p class="sub">Записывай поступления и траты — они сохраняются на устройстве и уходят в облачную Таблицу.</p>
+  <h1>Мои финансы</h1>
+  <p class="sub">Записывай поступления и траты — они сохраняются на устройстве и уходят в облачную Таблицу.</p>
 
-<section class="panel">
-  <div class="row"><strong>Сводка за месяц</strong><input id="month" type="month" style="max-width:180px;flex-shrink:0"></div>
-  <div class="stats-grid">
-    <div class="stat-card"><span class="stat-label">Доходы</span><span class="stat-value" id="income">0 ₽</span></div>
-    <div class="stat-card"><span class="stat-label">Расходы</span><span class="stat-value" id="spent">0 ₽</span></div>
-    <div class="stat-card"><span class="stat-label">Подушка</span><span class="stat-value" id="savings">0 ₽</span></div>
-    <div class="stat-card"><span class="stat-label">Остаток</span><span class="stat-value" id="balance">0 ₽</span></div>
-  </div>
-  <p class="muted" id="categoryTotals" style="margin:14px 0 0"></p>
-</section>
+  <section class="panel">
+    <div class="row">
+      <strong>Сводка за месяц</strong>
+      <input id="month" type="month" style="max-width:180px;flex-shrink:0">
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card"><span class="stat-label">Доходы</span><span class="stat-value" id="income">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Расходы</span><span class="stat-value" id="spent">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Подушка</span><span class="stat-value" id="savings">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Остаток</span><span class="stat-value" id="balance">0 ₽</span></div>
+    </div>
+    <p class="muted" id="categoryTotals" style="margin:14px 0 0"></p>
+  </section>
 
-<section class="panel">
-  <strong style="display:block;margin-bottom:6px">Добавить запись</strong>
-  <form id="form">
-    <label for="date">Дата</label>
-    <input id="date" type="date" required>
+  <section class="panel">
+    <strong style="display:block;margin-bottom:6px">Добавить запись</strong>
+    <form id="form">
+      <label for="date">Дата</label>
+      <input id="date" type="date" required>
 
-    <label for="kind">Тип записи</label>
-    <select id="kind">
-      <option value="expense">Расход</option>
-      <option value="income">Доход</option>
-      <option value="saving">В подушку безопасности</option>
-    </select>
+      <label for="kind">Тип записи</label>
+      <select id="kind">
+        <option value="expense">Расход</option>
+        <option value="income">Доход</option>
+        <option value="saving">В подушку безопасности</option>
+      </select>
 
-    <label for="category">Категория</label>
-    <select id="category">
-      <option>Еда и вода</option>
-      <option>Регулярные траты</option>
-      <option>Бытовые траты</option>
-      <option>Транспорт</option>
-      <option>Здоровье</option>
-      <option>Развлечения</option>
-      <option>Подписки</option>
-      <option>Прочее</option>
-      <option>Зарплата</option>
-      <option>Другое поступление</option>
-    </select>
+      <label for="category">Категория</label>
+      <select id="category">
+        <!-- Категории заполняются JS -->
+      </select>
 
-    <label for="amount">Сумма, ₽</label>
-    <input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Например, 450" required>
+      <label for="amount">Сумма, ₽</label>
+      <input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Например, 450" required>
 
-    <label for="note">Комментарий (необязательно)</label>
-    <input id="note" type="text" maxlength="90" placeholder="Например, продукты на неделю">
+      <label for="note">Комментарий (необязательно)</label>
+      <input id="note" type="text" maxlength="90" placeholder="Например, продукты на неделю">
 
-    <button class="btn-primary" type="submit">Сохранить запись</button>
-    <div id="message" aria-live="polite"></div>
-  </form>
-</section>
+      <button class="btn-primary" type="submit">Сохранить запись</button>
+      <div id="message" aria-live="polite"></div>
+    </form>
+  </section>
 
   <section class="panel" id="editPanel" style="display:none">
-  <strong style="display:block;margin-bottom:6px">Редактировать запись</strong>
-  <form id="editForm">
-    <input type="hidden" id="editId">
-    <label for="editDate">Дата</label>
-    <input id="editDate" type="date" required>
+    <strong style="display:block;margin-bottom:6px">Редактировать запись</strong>
+    <form id="editForm">
+      <input type="hidden" id="editId">
+      <label for="editDate">Дата</label>
+      <input id="editDate" type="date" required>
 
-    <label for="editKind">Тип записи</label>
-    <select id="editKind">
-      <option value="expense">Расход</option>
-      <option value="income">Доход</option>
-      <option value="saving">В подушку безопасности</option>
-    </select>
+      <label for="editKind">Тип записи</label>
+      <select id="editKind">
+        <option value="expense">Расход</option>
+        <option value="income">Доход</option>
+        <option value="saving">В подушку безопасности</option>
+      </select>
 
-    <label for="editCategory">Категория</label>
-    <select id="editCategory"></select>
+      <label for="editCategory">Категория</label>
+      <select id="editCategory"></select>
 
-    <label for="editAmount">Сумма, ₽</label>
-    <input id="editAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+      <label for="editAmount">Сумма, ₽</label>
+      <input id="editAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required>
 
-    <label for="editNote">Комментарий (необязательно)</label>
-    <input id="editNote" type="text" maxlength="90">
+      <label for="editNote">Комментарий (необязательно)</label>
+      <input id="editNote" type="text" maxlength="90">
 
-    <div class="actions">
-      <button class="btn-primary" type="submit">Сохранить изменения</button>
-      <button class="btn-secondary" type="button" id="editCancel">Отмена</button>
+      <div class="actions">
+        <button class="btn-primary" type="submit">Сохранить изменения</button>
+        <button class="btn-secondary" type="button" id="editCancel">Отмена</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="row">
+      <strong>Записи за выбранный месяц</strong>
+      <span class="muted" id="count">0 записей</span>
     </div>
-  </form>
-</section>
+    <div id="entries"><div class="empty">Пока записей нет.</div></div>
+    <div class="actions">
+      <button class="btn-secondary" type="button" id="export">Скачать CSV</button>
+      <button class="btn-secondary" type="button" id="sync">Загрузить из таблицы</button>
+      <button class="btn-secondary" type="button" id="backup">Резервная копия</button>
+    </div>
+    <label for="restore">Восстановить из резервной копии</label>
+    <input id="restore" type="file" accept="application/json,.json">
+    <p class="muted">Записи хранятся на устройстве и дублируются в Google Таблицу «Финансы».</p>
+  </section>
 
-<section class="panel">
-  <div class="row"><strong>Записи за выбранный месяц</strong><span class="muted" id="count">0 записей</span></div>
-  <div id="entries"><div class="empty">Пока записей нет.</div></div>
-  <div class="actions">
-    <button class="btn-secondary" type="button" id="export">Скачать CSV</button>
-    <button class="btn" type="button" id="sync">Загрузить из таблицы</button>
-    <button class="btn-secondary" type="button" id="backup">Резервная копия</button>
-  </div>
-  <label for="restore">Восстановить из резервной копии</label>
-  <input id="restore" type="file" accept="application/json,.json">
-  <p class="muted">Записи хранятся на устройстве и дублируются в Google Таблицу «Финансы». Отчёт строится скриптом make_expenses.py.</p>
-</section>
+  <p class="version">версия 0.6.0 — GitHub Pages</p>
 
-<p class="version">версия 0.5.9 — GitHub Pages</p>
-
-<script src="app.js?v=0.5.9"></script>
+  <script src="app.js?v=0.6.0"></script>
 </body>
 </html>
