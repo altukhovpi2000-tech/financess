@@ -1,14 +1,11 @@
 (function(){
-  var VERSION='0.6.2';
+  var VERSION='0.6.3';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
 
-  var dateFormatter = new Intl.DateTimeFormat('ru-RU', {
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric'
-  });
+  var MONTHS=['января','февраля','марта','апреля','мая','июня',
+              'июля','августа','сентября','октября','ноября','декабря'];
 
   function el(id){return document.getElementById(id);}
 
@@ -21,36 +18,32 @@
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
   }
 
+  // «2026-11-21» -> «21 ноября 2026»
   function humanDate(s){
     var p=String(s).split('-');
     if(p.length!==3){return String(s);}
-    // new Date(year, monthIndex, day) — месяц с 0
-    var d = new Date(Number(p), Number(p)-1, Number(p)); [1](https://sky.pro/wiki/javascript/instrumenty-dlya-otladki-veb-prilozhenij/)[2](https://www.vbr.ru/otvety/lichnye-finansy/pocemy-ne-rabotaet-vase-prilojenie-/)
-    if (isNaN(d.getTime())) return String(s);
-    return dateFormatter.format(d);
+    return Number(p[2])+' '+MONTHS[Number(p[1])-1]+' '+p[0];
   }
 
-  // Ставим сегодняшнюю дату в поле ввода
   el('date').value=localDate(today);
   el('month').value=localDate(today).slice(0,7);
 
+  function syncDateHuman(){
+    el('dateHuman').textContent=el('date').value?humanDate(el('date').value):'';
+  }
+  syncDateHuman();
+
   var editingId=null;
-  var records=;
+  var records=[];
   try{
     var stored=localStorage.getItem(KEY);
-    if(stored){
-      var parsed=JSON.parse(stored);
-      if(Array.isArray(parsed)){
-        records=parsed;
-      }
-    }
-  }catch(e){
-    records=;
-  }
+    if(stored){records=JSON.parse(stored);}
+    if(!Array.isArray(records)){records=[];}
+  }catch(e){records=[];}
 
   function persist(){
     try{localStorage.setItem(KEY,JSON.stringify(records));}
-    catch(e){el('message').textContent='Не удалось сохранить локально.';}
+    catch(e){el('message').textContent='Не удалось сохранить локально. Скачай резервную копию.';}
   }
 
   function safe(s){
@@ -104,11 +97,11 @@
     var s=String(v);
     if(/^\d{4}-\d{2}-\d{2}/.test(s))return s.slice(0,10);
     var m=s.match(/^(\d{2})\.(\d{2})\.(\d{4})/);
-    if(m)return m+'-'+m+'-'+m; [3](https://webapps.stackexchange.com/questions/118688/how-to-format-the-time-in-this-google-apps-script)[2](https://www.vbr.ru/otvety/lichnye-finansy/pocemy-ne-rabotaet-vase-prilojenie-/)[1](https://sky.pro/wiki/javascript/instrumenty-dlya-otladki-veb-prilozhenij/)
+    if(m)return m[3]+'-'+m[2]+'-'+m[1];
     m=s.match(/[A-Za-z]{3}\s+([A-Za-z]{3})\s+(\d{1,2})(?:\s+(\d{4}))?/);
     if(m){
-      var mo=MONTHS_EN[m.toLowerCase()]; [1](https://sky.pro/wiki/javascript/instrumenty-dlya-otladki-veb-prilozhenij/)
-      if(mo)return (m||String(new Date().getFullYear()))+'-'+String(mo).padStart(2,'0')+'-'+String(Number(m)).padStart(2,'0'); [3](https://webapps.stackexchange.com/questions/118688/how-to-format-the-time-in-this-google-apps-script)[2](https://www.vbr.ru/otvety/lichnye-finansy/pocemy-ne-rabotaet-vase-prilojenie-/)
+      var mo=MONTHS_EN[m[1].toLowerCase()];
+      if(mo)return (m[3]||String(new Date().getFullYear()))+'-'+String(mo).padStart(2,'0')+'-'+String(Number(m[2])).padStart(2,'0');
     }
     return s.slice(0,10);
   }
@@ -143,7 +136,7 @@
         var fresh=data.records.map(function(r){
           return {id:Number(r.id)||Date.now(),date:normDateStr(r.date),kind:kindCode(String(r.kind).trim().toLowerCase()),category:String(r.category),amount:Number(r.amount),note:r.note||''};
         }).filter(function(r){
-          return /^\d{4}-\d{2}-\d{2}\$/.test(r.date)&&isFinite(r.amount)&&r.amount>0;
+          return /^\d{4}-\d{2}-\d{2}$/.test(r.date)&&isFinite(r.amount)&&r.amount>0;
         });
         var seen={};
         fresh=fresh.filter(function(r){
@@ -220,157 +213,189 @@
     var html='';
     var currentDay=null;
     list.forEach(function(r){
-      var day=r.date.slice(0,10);
-      if(day!==currentDay){
-        currentDay=day;
-        html+='<div class="day-head"><span class="day-date">'+humanDate(day)+'</span><span class="day-pill '+
-          (r.kind==='income'?'p-green':(r.kind==='saving'?'p-yellow':'p-red'))+
-          '">'+kindWord(r.kind)+'</span></div>';
+      if(r.date!==currentDay){
+        currentDay=r.date;
+        var ds=daySums[r.date]||0;
+        var pillCls=ds>5000?'p-red':(ds>1000?'p-yellow':'p-green');
+        html+='<div class="day-head"><span class="day-date">'+safe(humanDate(r.date))+'</span>'
+          +'<span class="day-pill '+pillCls+'">Расходы: '+money(ds)+'</span></div>';
       }
-      html+='<div class="entry"><div class="entry-title">'+safe(r.category||'Без категории')+(r.note?' <span class="muted">('+safe(r.note)+')</span>':'')+'</div>'+
-        '<div class="entry-meta"><span class="amount">'+money(r.amount)+'</span> · '+humanDate(r.date)+'</div>'+
-        '<div class="actions"><button class="btn-edit" type="button" data-id="'+r.id+'">Изменить</button> <button class="btn-danger" type="button" data-id="'+r.id+'">Удалить</button></div></div>';
+      var label=r.kind==='income'?'Доход':(r.kind==='saving'?'Подушка безопасности':'Расход');
+      var sign=r.kind==='expense'?'−':'+';
+      html+='<div class="entry"><div class="row">'
+        +'<div style="min-width:0"><div class="entry-title">'+safe(r.category)+(r.note?' — '+safe(r.note):'')+'</div>'
+        +'<div class="entry-meta">'+safe(humanDate(r.date))+' · '+label+'</div></div>'
+        +'<div class="row"><span class="amount">'+sign+money(r.amount)+'</span>'
+        +'<button class="btn-edit" type="button" data-edit="'+r.id+'">✎</button>'
+        +'<button class="btn-danger" type="button" data-del="'+r.id+'">Удалить</button></div>'
+        +'</div></div>';
     });
     el('entries').innerHTML=html;
-
-    // Привязываем обработчики к кнопкам (если они уже есть — можно вынести в отдельный init)
-    var editBtns=el('entries').querySelectorAll('.btn-edit');
-    editBtns.forEach(function(b){b.addEventListener('click',function(){editRecord(this.getAttribute('data-id'));},false);});
-    var delBtns=el('entries').querySelectorAll('.btn-danger');
-    delBtns.forEach(function(b){b.addEventListener('click',function(){deleteRecord(this.getAttribute('data-id'));},false);});
-  }
-
-  function editRecord(id){
-    var r=records.find(function(x){return x.id==id;});
-    if(!r){return;}
-    editingId=r.id;
-    el('editId').value=r.id;
-    el('editDate').value=r.date;
-    el('editKind').value=r.kind;
-    updateEditCategory(r.kind,r.category);
-    el('editAmount').value=r.amount;
-    el('editNote').value=r.note||'';
-    el('editPanel').style.display='block';
-  }
-
-  function updateEditCategory(kind,selected){
-    var sel=el('editCategory');
-    if(kind==='saving'){
-      sel.innerHTML='<option value="—">—</option>';
-      sel.disabled=true;
-      return;
-    }
-    var list=(kind==='income')?CATS_INCOME:CATS_EXPENSE;
-    sel.innerHTML=list.map(function(c){
-      var selAttr=c===selected?' selected':'';
-      return '<option value="'+c+'"'+selAttr+'>'+safe(c)+'</option>';
-    }).join('');
-    sel.disabled=false;
-  }
-
-  function deleteRecord(id){
-    if(!confirm('Удалить эту запись?'))return;
-    var idx=records.findIndex(function(x){return x.id==id;});
-    if(idx===-1){return;}
-    var r=records[idx];
-    sendDelete(r);
-    records.splice(idx,1);
-    persist();
-    render();
-    el('message').textContent='Запись удалена.';
   }
 
   el('form').addEventListener('submit',function(e){
     e.preventDefault();
-    var date=el('date').value;
+    var amount=Number(el('amount').value);
+    if(!Number.isFinite(amount)||amount<=0){
+      el('message').textContent='Введи сумму больше нуля.';
+      return;
+    }
     var kind=el('kind').value;
     var category=el('category').value;
-    var amount=Number(el('amount').value);
-    var note=el('note').value.trim();
-    if(!date||!kind||!amount||amount<=0){return;}
-    var r={
-      id:Date.now(),
-      date:date,
+    if(kind==='saving'){category='—';}
+    var rec={
+      id:Date.now()+Math.floor(Math.random()*1000),
+      date:el('date').value,
       kind:kind,
       category:category,
       amount:amount,
-      note:note
+      note:el('note').value.trim()
     };
-    records.push(r);
+    records.push(rec);
     persist();
-    sendToSheet(r);
+    el('month').value=rec.date.slice(0,7);
     render();
-    el('message').textContent='Запись добавлена.';
-    el('form').reset();
-    el('date').value=localDate(today);
+    sendToSheet(rec);
+    el('amount').value='';
+    el('note').value='';
   });
+
+  el('date').addEventListener('change',syncDateHuman);
+
+  el('editDate').addEventListener('change',function(){
+    el('editDateHuman').textContent=el('editDate').value?humanDate(el('editDate').value):'';
+  });
+
+  el('entries').addEventListener('click',function(e){
+    var d=e.target.closest('[data-del]');
+    if(d){
+      var id=Number(d.getAttribute('data-del'));
+      var idx=-1;
+      for(var i=0;i<records.length;i++){if(Number(records[i].id)===id){idx=i;break;}}
+      if(idx<0){return;}
+      sendDelete(records[idx]);
+      records.splice(idx,1);
+      persist();
+      render();
+      el('message').textContent='Запись удалена на устройстве и в таблице.';
+      return;
+    }
+    var b=e.target.closest('[data-edit]');
+    if(!b){return;}
+    var rec=null;
+    for(var j=0;j<records.length;j++){if(Number(records[j].id)===Number(b.getAttribute('data-edit'))){rec=records[j];break;}}
+    if(!rec){return;}
+    editingId=rec.id;
+    el('editId').value=rec.id;
+    el('editDate').value=rec.date;
+    el('editDateHuman').textContent=humanDate(rec.date);
+    el('editKind').value=rec.kind;
+    fillEditCategories(rec.kind,rec.category);
+    el('editAmount').value=rec.amount;
+    el('editNote').value=rec.note||'';
+    el('editPanel').style.display='block';
+    el('editPanel').scrollIntoView({behavior:'smooth',block:'start'});
+  });
+
+  function fillEditCategories(kind,selected){
+    var sel=el('editCategory');
+    if(kind==='saving'){
+      sel.innerHTML='<option value="—">—</option>';
+      sel.disabled=true;
+    }else{
+      var list=(kind==='income')?CATS_INCOME:CATS_EXPENSE;
+      sel.innerHTML=list.map(function(c){return '<option value="'+c+'">'+safe(c)+'</option>';}).join('');
+      sel.disabled=false;
+      if(selected&&selected!=='—'&&list.indexOf(selected)<0){
+        sel.insertAdjacentHTML('afterbegin','<option value="'+safe(selected)+'">'+safe(selected)+'</option>');
+      }
+    }
+    if(selected){sel.value=selected;}
+  }
+
+  el('editKind').addEventListener('change',function(){fillEditCategories(el('editKind').value,'');});
 
   el('editForm').addEventListener('submit',function(e){
     e.preventDefault();
-    if(!editingId){return;}
-    var r=records.find(function(x){return x.id==editingId;});
-    if(!r){return;}
-    r.date=el('editDate').value;
-    r.kind=el('editKind').value;
-    r.category=el('editCategory').value;
-    r.amount=Number(el('editAmount').value);
-    r.note=el('editNote').value.trim();
+    var idx=-1;
+    for(var i=0;i<records.length;i++){if(records[i].id===editingId){idx=i;break;}}
+    if(idx<0){el('editPanel').style.display='none';return;}
+    var amount=Number(el('editAmount').value);
+    if(!Number.isFinite(amount)||amount<=0){
+      el('message').textContent='Введи сумму больше нуля.';
+      return;
+    }
+    var kind=el('editKind').value;
+    var category=el('editCategory').value;
+    if(kind==='saving'){category='—';}
+    var rec=records[idx];
+    rec.date=el('editDate').value;
+    rec.kind=kind;
+    rec.category=category;
+    rec.amount=amount;
+    rec.note=el('editNote').value.trim();
     persist();
-    sendUpdate(r);
+    el('month').value=rec.date.slice(0,7);
     render();
-    el('message').textContent='Запись обновлена.';
+    sendUpdate(rec);
     el('editPanel').style.display='none';
+    el('message').textContent='Запись обновлена на устройстве и в таблице.';
   });
 
-  el('editCancel').addEventListener('click',function(){
-    el('editPanel').style.display='none';
-  });
+  el('editCancel').addEventListener('click',function(){el('editPanel').style.display='none';});
+
+  el('month').addEventListener('change',render);
+  el('filterKind').addEventListener('change',render);
+  el('filterCategory').addEventListener('change',render);
 
   el('sync').addEventListener('click',function(){loadFromSheet(false);});
-  el('export').addEventListener('click',function(){
-    var csv='id,date,kind,category,amount,note\n';
-    records.forEach(function(r){
-      csv+=r.id+','+r.date+','+r.kind+',"'+r.category.replace(/"/g,'""')+'",'+r.amount+',"'+(r.note||'').replace(/"/g,'""")+'"\n';
-    });
-    var blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+
+  function download(name,content,type){
+    var blob=new Blob([content],{type:type});
     var url=URL.createObjectURL(blob);
     var a=document.createElement('a');
     a.href=url;
-    a.download='finances-export.csv';
+    a.download=name;
     a.click();
-  });
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  }
 
   el('backup').addEventListener('click',function(){
-    var blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json'});
-    var url=URL.createObjectURL(blob);
-    var a=document.createElement('a');
-    a.href=url;
-    a.download='finances-backup.json';
-    a.click();
+    download('moi-rashody-backup.json',JSON.stringify(records,null,2),'application/json');
+  });
+
+  el('export').addEventListener('click',function(){
+    var m=el('month').value;
+    var rows=[['Дата','Тип','Категория','Сумма','Комментарий']];
+    records.filter(function(r){return r.date.slice(0,7)===m;}).forEach(function(r){
+      rows.push([r.date,r.kind,r.category,r.amount,r.note||'']);
+    });
+    var csv='\uFEFF'+rows.map(function(row){
+      return row.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(';');
+    }).join('\n');
+    download('rashody-'+m+'.csv',csv,'text/csv;charset=utf-8');
   });
 
   el('restore').addEventListener('change',function(e){
-    var file=e.target.files;
-    if(!file){return;}
-    var reader=new FileReader();
-    reader.onload=function(ev){
-      try{
-        var data=JSON.parse(ev.target.result);
-        if(Array.isArray(data)){
-          records=data;
-          persist();
-          render();
-          el('message').textContent='Резервная копия восстановлена.';
-        }else{
-          el('message').textContent='Ошибка: файл не содержит массив записей.';
-        }
-      }catch(ex){
-        el('message').textContent='Ошибка при чтении файла: '+ex.message;
-      }
-    };
-    reader.readAsText(file);
+    var f=e.target.files[0];
+    if(!f){return;}
+    f.text().then(function(text){
+      var data=JSON.parse(text);
+      if(!Array.isArray(data)){throw new Error('bad');}
+      records=data.map(function(r){
+        return {id:Number(r.id)||Date.now()+Math.random(),date:normDateStr(r.date),kind:r.kind,category:r.category,amount:Number(r.amount),note:r.note||''};
+      });
+      persist();
+      render();
+      el('message').textContent='Резервная копия восстановлена.';
+    }).catch(function(){
+      el('message').textContent='Не получилось прочитать файл резервной копии.';
+    });
+    e.target.value='';
   });
 
+  updateCategories();
   fillFilterCategories();
   render();
+  loadFromSheet(true);
 })();
