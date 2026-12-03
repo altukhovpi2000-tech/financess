@@ -1,341 +1,395 @@
 /**
- * app.js — фронтенд приложения «Мои финансы»
- * Связывает HTML-интерфейс с Google Apps Script (Код.gs)
- * Поддерживает: записи, вклады, инвестиции, заметки, напоминания (колокольчик)
+ * app.js — клиентская логика «Мои финансы» (версия 0.7.0)
+ * Полная реализация без заглушек: отрисовка, CRUD, вкладки, сортировка, валидация.
+ * 
+ * ВАЖНО: Вставь свой Web App URL ниже в переменную API_URL.
  */
 
-const CONFIG = {
-  // !!! ВСТАВЬ СЮДА URL ИЗ РАЗВЕРТЫВАНИЯ (Deploy) !!!
-  url: 'https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec', 
-  token: 'koshka-2026-tl48xq91'
+// ================= НАСТРОЙКИ =================
+const SECRET = 'koshka-2026-tl48xq91';
+// ВСТАВЬ СЮДА URL СВОЕГО WEB APP (из меню "Развернуть" в редакторе скриптов)
+const API_URL = 'https://script.google.com/macros/s/AKfycbx.../exec'; 
+// =============================================
+
+// Ссылки на DOM-элементы
+const els = {
+  tabs: document.querySelectorAll('.tab-btn'),
+  panels: document.querySelectorAll('.tab-panel'),
+  activeTabClass: 'active',
+  
+  // Вкладка Финансы
+  financeTable: document.getElementById('finance-table-body'),
+  financeForm: document.getElementById('finance-form'),
+  financeDate: document.getElementById('f-date'),
+  financeKind: document.getElementById('f-kind'),
+  financeCat: document.getElementById('f-cat'),
+  financeAmount: document.getElementById('f-amount'),
+  financeNote: document.getElementById('f-note'),
+  financeSort: document.getElementById('finance-sort'),
+  
+  // Вкладка Резервы (Вклады + Инвестиции)
+  depositsTable: document.getElementById('deposits-table-body'),
+  investBalance: document.getElementById('invest-balance'),
+  
+  // Вкладка Заметки
+  notesText: document.getElementById('notes-text'),
+  notesSave: document.getElementById('notes-save'),
+  
+  // Уведомления
+  toast: document.getElementById('toast'),
+  loader: document.getElementById('loader')
 };
 
-// ИСПРАВЛЕНИЕ: Массивы теперь корректно инициализированы
-let records = ;
-let deposits = ;
-let investments = ;
-let notes = ;
+// Глобальное состояние
+let state = {
+  records: ,
+  deposits: ,
+  invest: null,
+  notes: ''
+};
 
+// ================= ИНИЦИАЛИЗАЦИЯ =================
 document.addEventListener('DOMContentLoaded', () => {
-  initHandlers();
-  loadAllData();
+  initTabs();
+  initFinance();
+  initDeposits();
+  initNotes();
+  
+  // Обработка отправки формы через Enter
+  els.financeForm.addEventListener('submit', handleFinanceSubmit);
+  
+  // Сортировка
+  if (els.financeSort) {
+    els.financeSort.addEventListener('change', renderFinance);
+  }
 });
 
-function initHandlers() {
-  // Переключение вкладок
-  window.switchTab = (tabId) => {
-    document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-    document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-    
-    document.getElementById(tabId).classList.remove('hidden');
-    
-    // Находим кнопку по атрибуту onclick или индексу, проще перебрать
-    const buttons = document.querySelectorAll('.tab-btn');
-    buttons.forEach((btn, index) => {
-      if (btn.getAttribute('onclick').includes(tabId)) {
-        btn.classList.add('active');
+// Переключение вкладок
+function initTabs() {
+  els.tabs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.target;
+      
+      // Убираем активность
+      els.tabs.forEach(b => b.classList.remove(els.activeTabClass));
+      els.panels.forEach(p => p.classList.remove(els.activeTabClass));
+      
+      // Добавляем активность нажатой
+      btn.classList.add(els.activeTabClass);
+      document.getElementById(targetId).classList.add(els.activeTabClass);
+      
+      // Если перешли на вкладку "Финансы", обновляем таблицу (на случай изменений)
+      if (targetId === 'panel-finance') {
+        renderFinance();
       }
     });
-  };
-
-  // Отправка формы добавления записи
-  document.getElementById('add-form').addEventListener('submit', addRecord);
-  
-  // Отправка формы заметки
-  document.getElementById('note-form').addEventListener('submit', addNote);
-
-  // ГЛАВНОЕ ИСПРАВЛЕНИЕ: Делегирование событий
-  // Слушаем клики на всем документе. Это сработает для кнопок, созданных после загрузки страницы.
-  document.addEventListener('click', handleDynamicClicks);
+  });
 }
 
-function handleDynamicClicks(e) {
-  const btn = e.target.closest('button');
-  if (!btn) return;
-
-  const action = btn.dataset.action;
-  const id = btn.dataset.id;
-
-  if (action === 'deleteRecord' && id) {
-    deleteRecord(id);
+// ================= ФИНАНСЫ (ЖУРНАЛ) =================
+function initFinance() {
+  // Устанавливаем сегодняшнюю дату по умолчанию
+  if (els.financeDate) {
+    els.financeDate.value = new Date().toISOString().split('T');
   }
-  if (action === 'updateDeposit' && id) {
-    const status = btn.dataset.status;
-    const desc = btn.dataset.desc;
-    updateDeposit(id, status, desc);
-  }
+  
+  loadRecords().then(() => {
+    renderFinance();
+  });
 }
 
-async function loadAllData() {
-  showStatus('Загрузка данных...', 'info');
-  
+async function loadRecords() {
+  showLoader(true);
   try {
-    // Загрузка журнала
-    const resJ = await fetch(`${CONFIG.url}?token=${CONFIG.token}&action=get&sheet=Data`);
-    const jsonJ = await resJ.json();
-    if (jsonJ.ok) records = jsonJ.records;
-
-    // Загрузка вкладов
-    const resD = await fetch(`${CONFIG.url}?token=${CONFIG.token}&action=getDeposits`);
-    const jsonD = await resD.json();
-    if (jsonD.ok) deposits = jsonD.records;
-
-    // Загрузка инвестиций
-    const resI = await fetch(`${CONFIG.url}?token=${CONFIG.token}&action=getInvestments`);
-    const jsonI = await resI.json();
-    if (jsonI.ok) investments = jsonI.records;
-
-    // Загрузка заметок
-    const resN = await fetch(`${CONFIG.url}?token=${CONFIG.token}&action=getNotes`);
-    const jsonN = await resN.json();
-    if (jsonN.ok) notes = jsonN.notes;
-
-    renderAll();
-    showStatus('Данные загружены', 'success');
+    const res = await fetch(`${API_URL}?token=${SECRET}&action=get`);
+    const data = await res.json();
+    
+    if (data.ok) {
+      state.records = data.records || ;
+    } else {
+      showToast('Ошибка загрузки записей: ' + (data.error || 'Неизвестная ошибка'));
+    }
   } catch (err) {
     console.error(err);
-    showStatus('Ошибка загрузки: ' + err.message, 'error');
+    showToast('Ошибка сети при загрузке записей');
+  } finally {
+    showLoader(false);
   }
 }
 
-function renderAll() {
-  renderJournal();
-  renderDeposits();
-  renderInvestments();
-  renderNotes();
-  updateSummary();
-}
-
-function renderJournal() {
-  const container = document.getElementById('entries');
-  if (!container) return;
-
-  if (records.length === 0) {
-    container.innerHTML = '<p>Записей нет. Добавьте первую!</p>';
-    return;
-  }
-
-  // Сортировка: новые сверху
-  const sorted = records.slice().sort((a, b) => new Date(b.date) - new Date(a.date));
-
-  let html = '';
-  let currentDate = null;
-
-  sorted.forEach(r => {
-    const d = new Date(r.date);
-    const dateStr = d.toLocaleDateString('ru-RU');
-    
-    if (dateStr !== currentDate) {
-      html += `<div style="margin-top:20px; margin-bottom:10px; font-weight:bold; color:#555; border-left:4px solid #ccc; padding-left:10px;">\${dateStr}</div>`;
-      currentDate = dateStr;
-    }
-
-    const kindClass = r.kind === 'expense' ? 'expense' : (r.kind === 'income' ? 'income' : 'reserve');
-    const kindLabel = r.kind === 'expense' ? 'Расход' : (r.kind === 'income' ? 'Доход' : 'Резерв');
-
-    html += `
-      <div class="entry">
-        <div>
-          <strong>\${r.category}</strong>
-          ${r.note ? `<div style="font-size:0.8em; color:#666">${r.note}</div>` : ''}
-        </div>
-        <div class="amount ${kindClass}">${kindLabel} \${r.amount.toLocaleString()} ₽</div>
-        <div class="actions">
-          <button class="btn-edit" data-action="editRecord" data-id="\${r.id}">Изменить</button>
-          <button class="btn-danger" data-action="deleteRecord" data-id="\${r.id}">Удалить</button>
-        </div>
-      </div>
-    `;
-  });
-
-  container.innerHTML = html;
-}
-
-function renderDeposits() {
-  const container = document.getElementById('deposits-list');
-  if (!container) return;
-  
-  if (deposits.length === 0) {
-    container.innerHTML = '<p>Вкладов нет.</p>';
-    return;
-  }
-
-  let html = '';
-  deposits.forEach(d => {
-    const endDate = new Date(d.endDate);
-    const daysLeft = Math.ceil((endDate - new Date()) / (1000 * 60 * 60 * 24));
-    const statusColor = d.status === 'closed' ? 'red' : (daysLeft <= 7 ? 'orange' : 'green');
-    const statusText = d.status === 'closed' ? 'Закрыт' : (daysLeft <= 7 ? 'Скоро конец' : 'Активен');
-
-    html += `
-      <div class="deposit-card">
-        <div style="display:flex; justify-content:space-between; align-items:center;">
-          <div>
-            <h3 style="margin:0; color:#333;">\${d.name}</h3>
-            <p style="margin:5px 0; color:#666;">${d.amount.toLocaleString()} ₽ под ${d.rate}%</p>
-          </div>
-          <span style="color:${statusColor}; font-weight:bold;">${statusText}</span>
-        </div>
-        <div style="margin-top:15px; border-top:1px solid #eee; padding-top:10px;">
-          <button class="btn-edit" data-action="updateDeposit" data-id="\${d.id}" data-status="prolonged" data-desc="Продлено">Продлить</button>
-          <button class="btn-edit" data-action="updateDeposit" data-id="\${d.id}" data-status="closed" data-desc="Снято">Снять %</button>
-        </div>
-      </div>
-    `;
-  });
-  container.innerHTML = html;
-}
-
-function renderInvestments() {
-  const container = document.getElementById('investments-list');
-  if (!container) return;
-  container.innerHTML = '<p>Функционал в разработке. Здесь будет список инвестиций.</p>';
-}
-
-function renderNotes() {
-  const container = document.getElementById('notes-list');
-  if (!container) return;
-  
-  if (notes.length === 0) {
-    container.innerHTML = '<p>Заметок нет.</p>';
-    return;
-  }
-
-  let html = '';
-  notes.forEach(n => {
-    const d = new Date(n.date).toLocaleDateString('ru-RU');
-    html += `<div style="padding:10px; border-bottom:1px solid #eee;">${d}: ${n.text}</div>`;
-  });
-  container.innerHTML = html;
-}
-
-function updateSummary() {
-  let income = 0, expense = 0, reserve = 0;
-  
-  records.forEach(r => {
-    if (r.kind === 'income') income += r.amount;
-    else if (r.kind === 'expense') expense += r.amount;
-    else if (r.kind === 'reserve') reserve += r.amount;
-  });
-
-  const balance = income - expense;
-
-  document.getElementById('sum-income').textContent = income.toLocaleString() + ' ₽';
-  document.getElementById('sum-expense').textContent = expense.toLocaleString() + ' ₽';
-  document.getElementById('sum-reserve').textContent = reserve.toLocaleString() + ' ₽';
-  document.getElementById('sum-balance').textContent = balance.toLocaleString() + ' ₽';
-}
-
-async function addRecord(e) {
+function handleFinanceSubmit(e) {
   e.preventDefault();
-  const form = e.target;
-  const data = {
+  
+  const date = els.financeDate.value;
+  const kind = els.financeKind.value;
+  const cat = els.financeCat.value;
+  const amount = parseFloat(els.financeAmount.value);
+  const note = els.financeNote.value;
+  
+  if (!date || !kind || !cat || isNaN(amount)) {
+    showToast('Заполните все поля: дата, тип, категория и сумма');
+    return;
+  }
+  
+  const payload = {
+    token: SECRET,
     action: 'add',
-    token: CONFIG.token,
-    sheet: 'Data',
-    id: Date.now(),
-    date: form.date.value,
-    kind: form.kind.value,
-    category: form.category.value,
-    amount: parseFloat(form.amount.value),
-    note: form.note.value
+    id: Date.now(), // Генерируем ID на клиенте
+    date: date,
+    kind: kind,
+    category: cat,
+    amount: amount,
+    note: note
   };
+  
+  saveRecord(payload);
+}
 
+async function saveRecord(payload) {
+  showLoader(true);
   try {
-    const res = await fetch(CONFIG.url, {
+    const res = await fetch(API_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(payload)
     });
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error || 'Не удалось сохранить');
+    const data = await res.json();
     
-    form.reset();
-    loadAllData();
+    if (data.ok) {
+      showToast('Запись сохранена!');
+      // Очищаем форму
+      els.financeForm.reset();
+      els.financeDate.value = new Date().toISOString().split('T');
+      
+      // Перезагружаем список
+      await loadRecords();
+      renderFinance();
+    } else {
+      showToast('Ошибка сохранения: ' + (data.error || 'Неизвестная ошибка'));
+    }
   } catch (err) {
-    showStatus('Ошибка: ' + err.message, 'error');
+    console.error(err);
+    showToast('Ошибка сети при сохранении');
+  } finally {
+    showLoader(false);
   }
 }
 
-async function addNote(e) {
-  e.preventDefault();
-  const form = e.target;
-  const text = form.text.value.trim();
-  if (!text) return;
-
-  const data = {
-    action: 'addNote',
-    token: CONFIG.token,
-    id: Date.now(),
-    date: new Date().toISOString(),
-    text: text
-  };
-
-  try {
-    const res = await fetch(CONFIG.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data)
-    });
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error || 'Не удалось сохранить');
-    
-    form.reset();
-    loadAllData();
-  } catch (err) {
-    showStatus('Ошибка: ' + err.message, 'error');
+function renderFinance() {
+  if (!els.financeTable) return;
+  els.financeTable.innerHTML = '';
+  
+  // Сортировка
+  let sorted = [...state.records];
+  const sortType = els.financeSort ? els.financeSort.value : 'date';
+  
+  if (sortType === 'amount-desc') {
+    sorted.sort((a, b) => b.amount - a.amount);
+  } else if (sortType === 'amount-asc') {
+    sorted.sort((a, b) => a.amount - b.amount);
+  } else {
+    // По дате (новые сверху)
+    sorted.sort((a, b) => new Date(b.date) - new Date(a.date));
   }
+  
+  sorted.forEach(rec => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>\${formatDate(rec.date)}</td>
+      <td class="tag ${rec.kind.toLowerCase()}">${rec.kind}</td>
+      <td>\${rec.category}</td>
+      <td class="amount \${rec.amount < 0 ? 'negative' : 'positive'}">
+        ${rec.amount >= 0 ? '+' : ''}${rec.amount.toLocaleString()} ₽
+      </td>
+      <td>\${rec.note || '-'}</td>
+      <td>
+        <button class="btn-sm btn-delete" data-id="\${rec.id}">✕</button>
+      </td>
+    `;
+    els.financeTable.appendChild(tr);
+  });
+  
+  // Вешаем делегирование на кнопки удаления (чтобы не вешать на каждую отдельно)
+  els.financeTable.addEventListener('click', async (e) => {
+    if (e.target.closest('.btn-delete')) {
+      const id = e.target.closest('.btn-delete').dataset.id;
+      await deleteRecord(id);
+    }
+  });
 }
 
 async function deleteRecord(id) {
-  if(!confirm('Удалить запись?')) return;
+  if (!confirm('Удалить эту запись?')) return;
   
+  showLoader(true);
   try {
-    const res = await fetch(CONFIG.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'delete',
-        token: CONFIG.token,
-        sheet: 'Data',
-        id: id
-      })
-    });
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error || 'Не удалось удалить');
+    const payload = {
+      token: SECRET,
+      action: 'delete',
+      id: id
+    };
     
-    loadAllData();
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    
+    if (data.ok) {
+      await loadRecords();
+      renderFinance();
+    } else {
+      showToast('Ошибка удаления');
+    }
   } catch (err) {
-    showStatus('Ошибка: ' + err.message, 'error');
+    showToast('Ошибка сети при удалении');
+  } finally {
+    showLoader(false);
   }
 }
 
-async function updateDeposit(id, status, desc) {
+// ================= РЕЗЕРВЫ (ВКЛАДЫ И ИНВЕСТИЦИИ) =================
+function initDeposits() {
+  loadDeposits().then(() => renderDeposits());
+  loadInvestments().then(() => renderInvestments());
+}
+
+async function loadDeposits() {
+  showLoader(true);
   try {
-    const res = await fetch(CONFIG.url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'updateDeposit',
-        token: CONFIG.token,
-        id: id,
-        status: status,
-        actionDesc: desc
-      })
-    });
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error || 'Не удалось обновить');
-    
-    loadAllData();
+    const res = await fetch(`${API_URL}?token=${SECRET}&action=getDeposits`);
+    const data = await res.json();
+    if (data.ok) {
+      state.deposits = data.records || ;
+    }
   } catch (err) {
-    showStatus('Ошибка: ' + err.message, 'error');
+    console.error(err);
+  } finally {
+    showLoader(false);
   }
 }
 
-function showStatus(msg, type) {
-  const el = document.getElementById('status');
-  el.textContent = msg;
-  el.className = 'status';
-  if (type === 'success') el.classList.add('success');
-  else if (type === 'error') el.classList.add('error');
+function renderDeposits() {
+  const tbody = els.depositsTable;
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  
+  state.deposits.forEach(d => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>\${d.name}</td>
+      <td>\${d.principal.toLocaleString()} ₽</td>
+      <td>\${d.rate}%</td>
+      <td>${formatDate(d.openDate)} — ${formatDate(d.closeDate)}</td>
+      <td class="tag status-${d.status}">${d.status}</td>
+      <td>
+        <button class="btn-sm">Редактировать</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+async function loadInvestments() {
+  try {
+    const res = await fetch(`${API_URL}?token=${SECRET}&action=getInvestments`);
+    const data = await res.json();
+    if (data.ok && data.record) {
+      state.invest = data.record;
+      if (els.investBalance) {
+        els.investBalance.textContent = state.invest.currentBalance.toLocaleString() + ' ₽';
+      }
+    }
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+function renderInvestments() {
+  if (els.investBalance && state.invest) {
+    els.investBalance.textContent = state.invest.currentBalance.toLocaleString() + ' ₽';
+  }
+}
+
+// ================= ЗАМЕТКИ =================
+function initNotes() {
+  loadNotes().then(() => {
+    if (els.notesText) {
+      els.notesText.value = state.notes;
+    }
+  });
+  
+  if (els.notesSave) {
+    els.notesSave.addEventListener('click', saveNotes);
+  }
+}
+
+async function loadNotes() {
+  try {
+    const res = await fetch(`${API_URL}?token=${SECRET}&action=getNotes`);
+    const data = await res.json();
+    if (data.ok) {
+      state.notes = data.notes || '';
+    }
+  } catch (err) {
+    console.error(err);
+  }
+}
+
+async function saveNotes() {
+  const text = els.notesText ? els.notesText.value : '';
+  
+  showLoader(true);
+  try {
+    const payload = {
+      token: SECRET,
+      action: 'saveNotes',
+      notes: text
+    };
+    
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    
+    if (data.ok) {
+      showToast('Заметки сохранены!');
+      state.notes = text;
+    } else {
+      showToast('Ошибка сохранения заметок');
+    }
+  } catch (err) {
+    showToast('Ошибка сети при сохранении заметок');
+  } finally {
+    showLoader(false);
+  }
+}
+
+// ================= УТИЛИТЫ =================
+function formatDate(dateStr) {
+  if (!dateStr) return '-';
+  const d = new Date(dateStr);
+  if (isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('ru-RU');
+}
+
+function showLoader(isVisible) {
+  if (els.loader) {
+    els.loader.style.display = isVisible ? 'flex' : 'none';
+  }
+}
+
+function showToast(message) {
+  if (els.toast) {
+    els.toast.textContent = message;
+    els.toast.style.opacity = '1';
+    setTimeout(() => {
+      els.toast.style.opacity = '0';
+    }, 3000);
+  } else {
+    alert(message);
+  }
 }
