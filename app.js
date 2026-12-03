@@ -6,7 +6,7 @@
 
 const CONFIG = {
   // !!! ВСТАВЬ СЮДА URL ИЗ РАЗВЕРТЫВАНИЯ (Deploy) !!!
-  url: 'ВСТАВЬ_СЮДА_URL_WEB_APP', 
+  url: 'https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec', 
   token: 'koshka-2026-tl48xq91'
 };
 
