@@ -1,8 +1,9 @@
 (function(){
-  var VERSION='0.6.6';
+  var VERSION='0.6.7';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
+  var NOTE_KEY='my-notes-v1';
   var SAVING_CAT='Финансовая подушка';
 
   var MONTHS=['января','февраля','марта','апреля','мая','июня',
@@ -119,6 +120,39 @@
     fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)}).catch(function(){});
   }
 
+  // ---------- Заметки: автосохранение и подгрузка ----------
+  var noteSaveTimer=null;
+
+  function noteText(){return el('notesField').value;}
+
+  function noteLocalSave(t){
+    try{localStorage.setItem(NOTE_KEY,t);}catch(e){}
+  }
+
+  function noteSend(t){
+    if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
+    var payload={token:SECRET,action:'saveNote',note:t};
+    fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)})
+      .then(function(){el('noteStatus').textContent='Заметка сохранена в таблицу.';})
+      .catch(function(){el('noteStatus').textContent='Заметка сохранена на устройстве, но в таблицу не ушла — проверь интернет.';});
+  }
+
+  function onNoteInput(){
+    var t=noteText();
+    noteLocalSave(t);
+    el('noteStatus').textContent='Сохраняю…';
+    if(noteSaveTimer){clearTimeout(noteSaveTimer);}
+    noteSaveTimer=setTimeout(function(){
+      noteSaveTimer=null;
+      noteSend(noteText());
+    },1500);
+  }
+
+  try{
+    var savedNote=localStorage.getItem(NOTE_KEY);
+    if(savedNote){el('notesField').value=savedNote;}
+  }catch(e){}
+
   function loadFromSheet(silent){
     if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
     if(!silent){el('message').textContent='Загружаю из таблицы…';}
@@ -142,6 +176,10 @@
         persist();
         render();
         el('message').textContent='Загружено из таблицы: '+fresh.length+' записей.';
+        if(typeof data.note==='string'){
+          el('notesField').value=data.note;
+          noteLocalSave(data.note);
+        }
       })
       .catch(function(){
         el('message').textContent=silent?'':'Не удалось загрузить из таблицы. Проверь интернет и попробуй ещё раз.';
@@ -395,12 +433,12 @@
     el('editId').value=rec.id;
     el('editDate').value=rec.date;
     el('editDateHuman').textContent=humanDate(rec.date);
-    editPickedKind=rec.kind;
-    editPickedCategory=rec.kind==='saving'?SAVING_CAT:rec.category;
-    renderEditKind();
-    renderEditCats();
     el('editAmount').value=rec.amount;
     el('editNote').value=rec.note||'';
+    editPickedKind=rec.kind;
+    editPickedCategory=rec.category;
+    renderEditKind();
+    renderEditCats();
     el('editPanel').style.display='block';
     el('editPanel').scrollIntoView({behavior:'smooth',block:'start'});
   });
@@ -408,9 +446,6 @@
   // ---------- Форма редактирования ----------
   el('editForm').addEventListener('submit',function(e){
     e.preventDefault();
-    var idx=-1;
-    for(var i=0;i<records.length;i++){if(records[i].id===editingId){idx=i;break;}}
-    if(idx<0){el('editPanel').style.display='none';return;}
     if(!editPickedKind){
       el('message').textContent='Выбери тип записи.';
       return;
@@ -424,78 +459,105 @@
       el('message').textContent='Введи сумму больше нуля.';
       return;
     }
-    var rec=records[idx];
-    rec.date=el('editDate').value;
-    rec.kind=editPickedKind;
-    rec.category=editPickedKind==='saving'?SAVING_CAT:editPickedCategory;
-    rec.amount=amount;
-    rec.note=el('editNote').value.trim();
+    var idx=-1;
+    for(var i=0;i<records.length;i++){if(Number(records[i].id)===editingId){idx=i;break;}}
+    if(idx<0){closeEdit();return;}
+    records[idx].date=el('editDate').value;
+    records[idx].kind=editPickedKind;
+    records[idx].category=editPickedKind==='saving'?SAVING_CAT:editPickedCategory;
+    records[idx].amount=amount;
+    records[idx].note=el('editNote').value.trim();
     persist();
-    el('month').value=rec.date.slice(0,7);
+    el('month').value=records[idx].date.slice(0,7);
     render();
-    sendUpdate(rec);
-    el('editPanel').style.display='none';
-    el('message').textContent='Запись обновлена на устройстве и в таблице.';
+    sendUpdate(records[idx]);
+    closeEdit();
+    el('message').textContent='Изменения сохранены на устройстве и отправлены в таблицу.';
   });
 
-  el('editCancel').addEventListener('click',function(){el('editPanel').style.display='none';});
+  function closeEdit(){
+    editingId=null;
+    el('editPanel').style.display='none';
+    el('editForm').reset();
+    editPickedKind=null;
+    editPickedCategory=null;
+    renderEditKind();
+    renderEditCats();
+  }
+
+  el('editCancel').addEventListener('click',closeEdit);
 
   el('month').addEventListener('change',render);
   el('filterKind').addEventListener('change',render);
   el('filterCategory').addEventListener('change',render);
 
-  el('sync').addEventListener('click',function(){loadFromSheet(false);});
-
-  function download(name,content,type){
-    var blob=new Blob([content],{type:type});
-    var url=URL.createObjectURL(blob);
-    var a=document.createElement('a');
-    a.href=url;
-    a.download=name;
-    a.click();
-    setTimeout(function(){URL.revokeObjectURL(url);},1000);
-  }
-
-  el('backup').addEventListener('click',function(){
-    download('moi-rashody-backup.json',JSON.stringify(records,null,2),'application/json');
-  });
-
+  // ---------- Экспорт CSV ----------
   el('export').addEventListener('click',function(){
     var m=el('month').value;
-    var rows=[['Дата','Тип','Категория','Сумма','Комментарий']];
-    records.filter(function(r){return r.date.slice(0,7)===m;}).forEach(function(r){
-      rows.push([r.date,r.kind,r.category,r.amount,r.note||'']);
+    var rows=records.filter(function(r){return r.date.slice(0,7)===m;})
+      .sort(function(a,b){return a.date.localeCompare(b.date);});
+    var csv='Дата;Тип;Категория;Сумма;Комментарий;ID\n';
+    rows.forEach(function(r){
+      csv+=[r.date,kindWord(r.kind),r.category,String(r.amount).replace('.',','),(r.note||'').replace(/;/g,','),r.id].join(';')+'\n';
     });
-    var csv='\uFEFF'+rows.map(function(row){
-      return row.map(function(v){return '"'+String(v).replace(/"/g,'""')+'"';}).join(';');
-    }).join('\n');
-    download('rashody-'+m+'.csv',csv,'text/csv;charset=utf-8');
+    download('\uFEFF'+csv,'finance-'+m+'.csv','text/csv;charset=utf-8');
+  });
+
+  // ---------- Резервная копия ----------
+  el('backup').addEventListener('click',function(){
+    var payload=JSON.stringify({version:VERSION,saved:new Date().toISOString(),records:records,note:el('notesField').value},null,2);
+    download(payload,'finance-backup-'+localDate(new Date())+'.json','application/json');
   });
 
   el('restore').addEventListener('change',function(e){
-    var f=e.target.files[0];
-    if(!f){return;}
-    f.text().then(function(text){
-      var data=JSON.parse(text);
-      if(!Array.isArray(data)){throw new Error('bad');}
-      records=data.map(function(r){
-        return {id:Number(r.id)||Date.now()+Math.random(),date:normDateStr(r.date),kind:r.kind,category:r.category,amount:Number(r.amount),note:r.note||''};
-      });
-      normalizeRecords();
-      persist();
-      render();
-      el('message').textContent='Резервная копия восстановлена.';
-    }).catch(function(){
-      el('message').textContent='Не получилось прочитать файл резервной копии.';
-    });
-    e.target.value='';
+    var file=e.target.files&&e.target.files[0];
+    if(!file){return;}
+    var reader=new FileReader();
+    reader.onload=function(){
+      try{
+        var data=JSON.parse(String(reader.result));
+        if(!Array.isArray(data.records)){throw new Error('bad');}
+        records=data.records.filter(function(r){
+          return r&&/^\d{4}-\d{2}-\d{2}$/.test(String(r.date))&&isFinite(Number(r.amount))&&Number(r.amount)>0;
+        }).map(function(r){
+          return {id:Number(r.id)||Date.now(),date:String(r.date),kind:kindCode(kindWord(r.kind)),category:String(r.category),amount:Number(r.amount),note:r.note||''};
+        });
+        normalizeRecords();
+        persist();
+        render();
+        if(typeof data.note==='string'){
+          el('notesField').value=data.note;
+          noteLocalSave(data.note);
+          noteSend(data.note);
+        }
+        el('message').textContent='Восстановлено записей: '+records.length+'.';
+      }catch(err){
+        el('message').textContent='Не удалось прочитать файл копии.';
+      }
+      e.target.value='';
+    };
+    reader.readAsText(file);
   });
 
+  function download(content,filename,mime){
+    var blob=new Blob([content],{type:mime});
+    var url=URL.createObjectURL(blob);
+    var a=document.createElement('a');
+    a.href=url;
+    a.download=filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){URL.revokeObjectURL(url);},1000);
+  }
+
+  // ---------- Синхронизация ----------
+  el('sync').addEventListener('click',function(){loadFromSheet(false);});
+
+  el('notesField').addEventListener('input',onNoteInput);
+
+  // ---------- Старт ----------
   fillFilterCategories();
-  renderAddKind();
-  renderAddCats();
-  renderEditKind();
-  renderEditCats();
   render();
   loadFromSheet(true);
 })();
