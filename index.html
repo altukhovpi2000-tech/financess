@@ -28,15 +28,16 @@ h1{font-size:24px;margin:8px 0 4px}
 .stat-card.bal-gold{background:#faf3dd}
 .stat-card.bal-gold .stat-value{color:#a67c00}
 label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
-input,select{width:100%;max-width:100%;min-width:0;min-height:48px;padding:10px 14px;border:1px solid #d8dcd4;border-radius:12px;background:#fff;color:#20231f;font-size:16px;font-family:inherit;outline:none}
+input,select,textarea{width:100%;max-width:100%;min-width:0;min-height:48px;padding:10px 14px;border:1px solid #d8dcd4;border-radius:12px;background:#fff;color:#20231f;font-size:16px;font-family:inherit;outline:none}
+textarea{min-height:160px;resize:vertical;line-height:1.45}
 input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none}
-input:focus,select:focus{border-color:#263c31}
+input:focus,select:focus,textarea:focus{border-color:#263c31}
 button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px;font-family:inherit;padding:13px 16px}
 .btn-primary{background:#263c31;color:#fff;width:100%;margin-top:16px}
 .btn-secondary{background:#eef0eb;color:#263329;flex:1}
 .btn-danger{background:#fff0ee;color:#9d3027;padding:8px 12px;font-size:14px}
 .btn-edit{background:#eaf1fb;color:#2b4a8b;padding:8px 12px;font-size:14px}
-.btn-icon{background:transparent;color:#263329;width:44px;height:44px;border-radius:50%;padding:0;font-size:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.btn-icon{background:transparent;color:#263329;width:44px;height:44px;border-radius:50%;padding:0;font-size:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative}
 .btn-canvas{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
 .kind-btn,.cat-btn{background:#f4f5f1;border:1px solid #d8dcd4;border-radius:12px;padding:10px 16px;font-size:14px;font-weight:600;color:#263329}
 .kind-btn.active,.cat-btn.active{background:#263c31;border-color:#263c31;color:#fff}
@@ -61,111 +62,260 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
 .actions{display:flex;gap:10px;margin-top:14px}
 #message{min-height:20px;color:#356345;font-size:14px;margin-top:10px}
 .version{color:#a8aca4;font-size:11px;text-align:center;padding-bottom:20px}
+/* Вкладки */
+.tabs{display:flex;gap:8px;margin:0 0 16px}
+.tab-btn{flex:1;background:#eef0eb;color:#263329;font-weight:600}
+.tab-btn.active{background:#263c31;color:#fff}
+.page{display:none}
+.page.visible{display:block}
+/* Колокольчик */
+.bell-dot{position:absolute;top:5px;right:5px;width:10px;height:10px;background:#d64541;border:2px solid #f5f5f2;border-radius:50%;display:none}
+.bell-dot.show{display:block}
+.bell-panel{display:none;margin-bottom:16px;background:#fff;border:1px solid #e5e7e1;border-radius:16px;padding:14px 18px}
+.bell-panel.open{display:block}
+.bell-item{padding:8px 0;border-top:1px solid #eceee9;font-size:14px}
+.bell-item:first-of-type{border-top:0}
+.bell-item.hot{color:#9d3027;font-weight:600}
+/* Календарь закрытий */
+.cal-item{padding:9px 0;border-top:1px solid #eceee9;font-size:14px;display:flex;justify-content:space-between;gap:10px}
+.cal-item:first-of-type{border-top:0}
+.cal-item.today{color:#9d3027;font-weight:600}
+.cal-item .cal-sum{white-space:nowrap;font-weight:700}
+/* Вклады */
+.deposit-card{background:#f4f5f1;border-radius:12px;padding:14px;margin-top:12px}
+.deposit-card.closed{opacity:.55;background:#eceee9}
+.dep-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dep-title{font-weight:700;overflow-wrap:anywhere}
+.dep-meta{font-size:13px;color:#686d66;margin-top:4px}
+.dep-sums{display:flex;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap}
+.dep-sums .big{font-size:17px;font-weight:700}
+.dep-sums .forecast{color:#2c6e3f;font-weight:600}
+.progress{height:6px;background:#e5e7e1;border-radius:3px;overflow:hidden;margin-top:12px}
+.progress>i{display:block;height:100%;background:#263c31;border-radius:3px}
+.dep-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.dep-actions button{padding:9px 12px;font-size:14px}
+.dep-history{display:none;margin-top:10px;font-size:13px;color:#5a5f58;border-top:1px dashed #d8dcd4;padding-top:8px}
+.dep-history.open{display:block}
+.dep-history div{padding:3px 0}
+/* Инвестиции */
+.inv-card{background:#f4f5f1;border-radius:12px;padding:14px;margin-top:12px}
+.inv-balance{font-size:22px;font-weight:700;margin:8px 0}
+/* Модалки */
+.modal{position:fixed;inset:0;background:rgba(32,35,31,.45);display:none;align-items:flex-end;justify-content:center;padding:0;z-index:50}
+.modal.open{display:flex}
+.modal-card{background:#fff;border-radius:16px 16px 0 0;padding:18px;width:100%;max-width:720px;max-height:88vh;overflow:auto}
+@media(min-width:600px){.modal{align-items:center;padding:16px}.modal-card{border-radius:16px}}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.modal-close{background:#eef0eb;border-radius:50%;width:40px;height:40px;padding:0;font-size:18px;flex-shrink:0}
+/* Заметки */
+#notesStatus{min-height:18px;font-size:13px;color:#70766e;margin-top:8px}
 </style>
 </head>
 <body>
 <div class="row" style="margin-top:8px">
   <h1 style="margin:0">Мои финансы</h1>
-  <button class="btn-icon" type="button" id="sync" title="Загрузить из таблицы" aria-label="Загрузить из таблицы">🔄</button>
+  <div style="display:flex;gap:6px;flex-shrink:0">
+    <button class="btn-icon" type="button" id="bellBtn" title="Напоминания" aria-label="Напоминания">🔔<span class="bell-dot" id="bellDot"></span></button>
+    <button class="btn-icon" type="button" id="sync" title="Загрузить из таблицы" aria-label="Загрузить из таблицы">🔄</button>
+  </div>
 </div>
 <p class="sub">Записывай поступления и траты — они сохраняются на устройстве и уходят в облачную Таблицу.</p>
 
-<section class="panel">
-  <div class="row"><strong>Сводка за месяц</strong><input id="month" type="month" style="max-width:180px;flex-shrink:0"></div>
-  <div class="stats-grid">
-    <div class="stat-card"><span class="stat-label">Доходы</span><span class="stat-value" id="income">0 ₽</span></div>
-    <div class="stat-card"><span class="stat-label">Расходы</span><span class="stat-value" id="spent">0 ₽</span></div>
-    <div class="stat-card"><span class="stat-label">Подушка</span><span class="stat-value" id="savings">0 ₽</span></div>
-    <div class="stat-card"><span class="stat-label">Остаток</span><span class="stat-value" id="balance">0 ₽</span></div>
-  </div>
-  <p class="muted" id="categoryTotals" style="margin:14px 0 0"></p>
-</section>
+<div class="bell-panel" id="bellPanel">
+  <strong>Напоминания</strong>
+  <div id="bellItems"></div>
+</div>
 
-<section class="panel">
-  <strong style="display:block;margin-bottom:6px">Добавить запись</strong>
-  <form id="form">
-    <label for="date">Дата</label>
-    <input id="date" type="date" required>
-    <div class="date-human" id="dateHuman"></div>
+<div class="tabs">
+  <button class="tab-btn active" type="button" data-tab="finance">Финансы</button>
+  <button class="tab-btn" type="button" data-tab="reserves">Резервы</button>
+</div>
 
-    <label>Тип записи</label>
-    <div class="btn-canvas" id="kindButtons">
-      <button type="button" class="kind-btn" data-kind="expense">Расход</button>
-      <button type="button" class="kind-btn" data-kind="income">Доход</button>
-      <button type="button" class="kind-btn" data-kind="saving">Финансовая подушка</button>
+<!-- ================= СТРАНИЦА ФИНАНСЫ ================= -->
+<div class="page visible" id="pageFinance">
+
+  <section class="panel">
+    <div class="row"><strong>Сводка за месяц</strong><input id="month" type="month" style="max-width:180px;flex-shrink:0"></div>
+    <div class="stats-grid">
+      <div class="stat-card"><span class="stat-label">Доходы</span><span class="stat-value" id="income">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Расходы</span><span class="stat-value" id="spent">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Подушка</span><span class="stat-value" id="savings">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Остаток</span><span class="stat-value" id="balance">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Вклады (сейчас)</span><span class="stat-value" id="depositsNow">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Инвестиции</span><span class="stat-value" id="investmentsNow">0 ₽</span></div>
     </div>
+    <p class="muted" id="categoryTotals" style="margin:14px 0 0"></p>
+  </section>
 
-    <label id="catLabel" for="catButtons" style="display:none">Категория</label>
-    <div class="btn-canvas" id="catButtons" style="display:none"></div>
+  <section class="panel">
+    <strong style="display:block;margin-bottom:6px">Добавить запись</strong>
+    <form id="form">
+      <label for="date">Дата</label>
+      <input id="date" type="date" required>
+      <div class="date-human" id="dateHuman"></div>
 
-    <label for="amount">Сумма, ₽</label>
-    <input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Например, 450" required>
+      <label>Тип записи</label>
+      <div class="btn-canvas" id="kindButtons">
+        <button type="button" class="kind-btn" data-kind="expense">Расход</button>
+        <button type="button" class="kind-btn" data-kind="income">Доход</button>
+        <button type="button" class="kind-btn" data-kind="reserve">Резерв</button>
+      </div>
 
-    <label for="note">Комментарий (необязательно)</label>
-    <input id="note" type="text" maxlength="90" placeholder="Например, продукты на неделю">
+      <label id="catLabel" style="display:none">Категория</label>
+      <div class="btn-canvas" id="catButtons" style="display:none"></div>
 
-    <button class="btn-primary" type="submit">Сохранить запись</button>
-  </form>
-  <div id="message" aria-live="polite"></div>
-</section>
+      <label for="amount">Сумма, ₽</label>
+      <input id="amount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Например, 450" required>
 
-<section class="panel" id="editPanel" style="display:none">
-  <strong style="display:block;margin-bottom:6px">Редактировать запись</strong>
-  <form id="editForm">
-    <input type="hidden" id="editId">
-    <label for="editDate">Дата</label>
-    <input id="editDate" type="date" required>
-    <div class="date-human" id="editDateHuman"></div>
+      <label for="note">Комментарий (необязательно)</label>
+      <input id="note" type="text" maxlength="90" placeholder="Например, продукты на неделю">
 
-    <label>Тип записи</label>
-    <div class="btn-canvas" id="editKindButtons">
-      <button type="button" class="kind-btn" data-kind="expense">Расход</button>
-      <button type="button" class="kind-btn" data-kind="income">Доход</button>
-      <button type="button" class="kind-btn" data-kind="saving">Финансовая подушка</button>
+      <button class="btn-primary" type="submit">Сохранить запись</button>
+    </form>
+    <div id="message" aria-live="polite"></div>
+  </section>
+
+  <section class="panel" id="editPanel" style="display:none">
+    <strong style="display:block;margin-bottom:6px">Редактировать запись</strong>
+    <form id="editForm">
+      <label for="editDate">Дата</label>
+      <input id="editDate" type="date" required>
+      <div class="date-human" id="editDateHuman"></div>
+
+      <label>Тип записи</label>
+      <div class="btn-canvas" id="editKindButtons">
+        <button type="button" class="kind-btn" data-kind="expense">Расход</button>
+        <button type="button" class="kind-btn" data-kind="income">Доход</button>
+        <button type="button" class="kind-btn" data-kind="reserve">Резерв</button>
+      </div>
+
+      <label id="editCatLabel" style="display:none">Категория</label>
+      <div class="btn-canvas" id="editCatButtons" style="display:none"></div>
+
+      <label for="editAmount">Сумма, ₽</label>
+      <input id="editAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+
+      <label for="editNote">Комментарий (необязательно)</label>
+      <input id="editNote" type="text" maxlength="90">
+
+      <div class="actions">
+        <button class="btn-primary" type="submit">Сохранить изменения</button>
+        <button class="btn-secondary" type="button" id="editCancel">Отмена</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="row"><strong>Записи за выбранный месяц</strong><span class="muted" id="count">0 записей</span></div>
+    <div class="filters">
+      <select id="filterKind">
+        <option value="all">Все типы</option>
+        <option value="expense">Расходы</option>
+        <option value="income">Доходы</option>
+        <option value="reserve">Резервы</option>
+      </select>
+      <select id="filterCategory"></select>
     </div>
-
-    <label id="editCatLabel" for="editCatButtons" style="display:none">Категория</label>
-    <div class="btn-canvas" id="editCatButtons" style="display:none"></div>
-
-    <label for="editAmount">Сумма, ₽</label>
-    <input id="editAmount" type="number" min="0.01" step="0.01" inputmode="decimal" required>
-
-    <label for="editNote">Комментарий (необязательно)</label>
-    <input id="editNote" type="text" maxlength="90">
-
+    <div id="entries"><div class="empty">Пока записей нет.</div></div>
     <div class="actions">
-      <button class="btn-primary" type="submit">Сохранить изменения</button>
-      <button class="btn-secondary" type="button" id="editCancel">Отмена</button>
+      <button class="btn-secondary" type="button" id="export">Скачать CSV</button>
+      <button class="btn-secondary" type="button" id="backup">Резервная копия</button>
     </div>
-  </form>
-</section>
+    <details style="margin-top:10px">
+      <summary class="muted" style="cursor:pointer">Восстановить из резервной копии</summary>
+      <label for="restore" style="margin:10px 0 6px">Выбери файл копии</label>
+      <input id="restore" type="file" accept="application/json,.json">
+    </details>
+  </section>
 
-<section class="panel">
-  <div class="row"><strong>Записи за выбранный месяц</strong><span class="muted" id="count">0 записей</span></div>
-  <div class="filters">
-    <select id="filterKind">
-      <option value="all">Все типы</option>
-      <option value="expense">Расходы</option>
-      <option value="income">Доходы</option>
-      <option value="saving">Подушка</option>
-    </select>
-    <select id="filterCategory"></select>
+  <section class="panel">
+    <strong style="display:block;margin-bottom:6px">Заметки и идеи</strong>
+    <p class="muted" style="margin:0 0 4px">Запиши мысль сегодня — завтра сядем и разберём. Текст сохраняется в Таблицу и не меняется сам.</p>
+    <textarea id="notesArea" placeholder="Например: сделать автоматический отчёт за месяц по категориям…"></textarea>
+    <button class="btn-primary" type="button" id="notesSave">Сохранить заметку</button>
+    <div id="notesStatus" aria-live="polite"></div>
+  </section>
+
+</div>
+
+<!-- ================= СТРАНИЦА РЕЗЕРВЫ ================= -->
+<div class="page" id="pageReserves">
+
+  <section class="panel">
+    <strong>Сводка по резервам</strong>
+    <div class="stats-grid">
+      <div class="stat-card"><span class="stat-label">Подушка</span><span class="stat-value" id="resSavings">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Вклады (сейчас)</span><span class="stat-value" id="resDeposits">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">Инвестиции</span><span class="stat-value" id="resInvestments">0 ₽</span></div>
+      <div class="stat-card"><span class="stat-label">К закрытию вкладов</span><span class="stat-value" id="resClose">0 ₽</span></div>
+    </div>
+    <p class="muted" id="taxNote" style="margin:14px 0 0">К закрытию — прогноз по текущим ставкам, без учёта НДФЛ. Если доход по вкладам за год превысит необлагаемый лимит, налог придёт от банка — когда-нибудь 🙂</p>
+  </section>
+
+  <section class="panel">
+    <strong>Календарь закрытий</strong>
+    <div id="calendarList"></div>
+  </section>
+
+  <section class="panel">
+    <div class="row"><strong>Вклады</strong><button class="btn-edit" type="button" id="newDeposit">+ Новый вклад</button></div>
+    <div id="depositsList"><div class="empty">Вкладов пока нет.</div></div>
+  </section>
+
+  <section class="panel">
+    <strong>Инвестиции</strong>
+    <div class="inv-card">
+      <span class="stat-label">Текущий баланс</span>
+      <div class="inv-balance" id="invBalance">0 ₽</div>
+      <button class="btn-edit" type="button" id="investUpdate">Обновить баланс</button>
+    </div>
+    <p class="muted" style="margin-top:10px">Рыночные колебания в журнал не пишем — только твои переводы туда и обратно.</p>
+  </section>
+
+</div>
+
+<p class="version">версия 0.7.0 — GitHub Pages</p>
+
+<!-- ================= МОДАЛКА: НОВЫЙ ВКЛАД ================= -->
+<div class="modal" id="modalDeposit">
+  <div class="modal-card">
+    <div class="modal-head"><strong id="depTitle">Новый вклад</strong><button class="modal-close" type="button" id="depCloseBtn">✕</button></div>
+    <label for="depName">Название (банк или как удобно)</label>
+    <input id="depName" type="text" maxlength="60" placeholder="Например, ВТБ 13%">
+    <label for="depOpen">Дата открытия</label>
+    <input id="depOpen" type="date" required>
+    <label for="depClose">Дата закрытия</label>
+    <input id="depClose" type="date" required>
+    <label for="depPrincipal">Сумма, ₽</label>
+    <input id="depPrincipal" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+    <label for="depRate">Ставка, % годовых</label>
+    <input id="depRate" type="number" min="0.01" step="0.01" inputmode="decimal" required>
+    <p class="muted" style="margin:10px 0 0">При сохранении в журнал уйдёт запись «Расход — Вклад» этой датой.</p>
+    <button class="btn-primary" type="button" id="depositSave">Открыть вклад</button>
   </div>
-  <div id="entries"><div class="empty">Пока записей нет.</div></div>
-  <div class="actions">
-    <button class="btn-secondary" type="button" id="export">Скачать CSV</button>
-    <button class="btn-secondary" type="button" id="backup">Резервная копия</button>
+</div>
+
+<!-- ================= МОДАЛКА: ДЕЙСТВИЕ ПО ВКЛАДУ ================= -->
+<div class="modal" id="modalAction">
+  <div class="modal-card">
+    <div class="modal-head"><strong id="actTitle">Действие</strong><button class="modal-close" type="button" id="actCloseBtn">✕</button></div>
+    <div id="actBody"></div>
   </div>
-  <details style="margin-top:10px">
-    <summary class="muted" style="cursor:pointer">Восстановить из резервной копии</summary>
-    <label for="restore" style="margin:10px 0 6px">Выбери файл копии</label>
-    <input id="restore" type="file" accept="application/json,.json">
-  </details>
-  <p class="muted" style="margin-bottom:0">Записи хранятся на устройстве и дублируются в Google Таблицу «Финансы». Отчёт строится скриптом make_expenses.py.</p>
-</section>
+</div>
 
-<p class="version">версия 0.6.6 — GitHub Pages</p>
+<!-- ================= МОДАЛКА: ИНВЕСТИЦИИ ================= -->
+<div class="modal" id="modalInvest">
+  <div class="modal-card">
+    <div class="modal-head"><strong>Баланс инвестиций</strong><button class="modal-close" type="button" id="invCloseBtn">✕</button></div>
+    <label for="invAmount">Новый баланс, ₽</label>
+    <input id="invAmount" type="number" step="0.01" inputmode="decimal" required>
+    <label for="invMove">Перевёл деньги (необязательно)</label>
+    <input id="invMove" type="number" step="0.01" inputmode="decimal" placeholder="Положил — со знаком плюс, снял — с минусом">
+    <p class="muted" style="margin:10px 0 0">Плюс уйдёт в журнал как «Расход — Инвестиции», минус — как «Доход». Само изменение курса в журнал не пишется.</p>
+    <button class="btn-primary" type="button" id="investSave">Сохранить</button>
+  </div>
+</div>
 
-<script src="app.js?v=0.6.6"></script>
+<script src="app.js?v=0.7.0"></script>
 </body>
 </html>
