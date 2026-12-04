@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.7.3';
+  var VERSION='0.7.4';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -57,6 +57,14 @@
       el('depQCloseHuman').textContent='Вклад закроется: '+humanDate(localDate(addMonths(parseYMD(od),n)));
     }else{el('depQCloseHuman').textContent='';}
   }
+    function syncReopenClose(){
+    var od=el('actNewOpen').value;
+    var n=Math.floor(Number(el('actNewMonths').value));
+    if(isDateOk(od)&&isFinite(n)&&n>=1){
+      el('actNewCloseHuman').textContent='Вклад закроется: '+humanDate(localDate(addMonths(parseYMD(od),n)));
+    }else{el('actNewCloseHuman').textContent='';}
+  }
+  
 
   el('date').value=localDate(today);
   el('month').value=localDate(today).slice(0,7);
@@ -115,15 +123,19 @@
   var CATS_INCOME=['Зарплата','Другое поступление'];
   var CATS_RESERVE=[SAVING_CAT,'Вклад','Инвестиции'];
 
+    // Список категорий фильтра зависит от выбранного типа записи
   function fillFilterCategories(){
+    var fk=el('filterKind').value;
     var sel=el('filterCategory');
     var seen={};
     var cats=[];
-    CATS_EXPENSE.concat(CATS_INCOME).concat(CATS_RESERVE).forEach(function(c){
-      if(!seen[c]){seen[c]=1;cats.push(c);}
-    });
+    function push(c){if(c&&!seen[c]){seen[c]=1;cats.push(c);}}
+    if(fk==='income'){CATS_INCOME.forEach(push);}
+    else if(fk==='reserve'){CATS_RESERVE.forEach(push);}
+    else if(fk==='expense'){CATS_EXPENSE.forEach(push);}
+    else{CATS_EXPENSE.forEach(push);CATS_INCOME.forEach(push);CATS_RESERVE.forEach(push);}
     records.forEach(function(r){
-      if(r.category&&!seen[r.category]){seen[r.category]=1;cats.push(r.category);}
+      if(r.category&&r.kind===fk){push(r.category);}
     });
     var opts='<option value="all">Все категории</option>';
     cats.forEach(function(c){opts+='<option value="'+c+'">'+safe(c)+'</option>';});
@@ -233,33 +245,28 @@
   }
 
   // ---------- Вклады: математика ----------
-  // Ежемесячная капитализация по датам: в каждую годовщину открытия проценты врастают в базу,
-  // внутри текущего месяца проценты капают по дням (простые).
-  function depositValueAt(dep,dateStr){
-    var base=Number(dep.principal)||0;
-    var rate=(Number(dep.rate)||0)/100;
-    if(!isDateOk(dateStr))return base;
+  // Внутри срока тело фиксировано, проценты капают простыми по дням и копятся —
+  // снимать можно в любой момент. При пролонгации неснятые проценты
+  // капитализируются: врастают в тело, и новый срок считается от новой базы.
+  function depAccruedTo(dep,dateStr){
+    if(!isDateOk(dateStr))return 0;
     var open=parseYMD(dep.openDate);
     var t=parseYMD(dateStr);
-    if(t<=open)return base;
-    var k=1,prev=open;
-    while(true){
-      var bnd=addMonths(open,k);
-      if(bnd>t)break;
-      base+=base*rate*daysBetween(prev,bnd)/365;
-      prev=bnd;k++;
-    }
-    return base+base*rate*daysBetween(prev,t)/365;
+    if(t<=open)return 0;
+    return (Number(dep.principal)||0)*(Number(dep.rate)||0)/100*daysBetween(open,t)/365;
   }
 
   function depTotalNow(dep){
     var d=dep.status==='closed'?dep.closeDate:localDate(today);
-    return depositValueAt(dep,d);
+    return Math.max(0,(Number(dep.principal)||0)+depAccruedTo(dep,d)-(Number(dep.withdrawnInterest)||0));
   }
-  // Физически лежит на вкладе (с учётом снятых процентов)
-  function depCurrent(dep){return depTotalNow(dep)-(Number(dep.withdrawnInterest)||0);}
-  // Доступно к снятию: проценты текущего срока минус снятое
-  function depAvailable(dep){return Math.max(0,depTotalNow(dep)-Number(dep.principal)-(Number(dep.withdrawnInterest)||0));}
+  // Лежит на вкладе: тело + накопленные проценты минус снятое
+  function depCurrent(dep){return depTotalNow(dep);}
+  // Доступно к снятию: всё начисленное за текущий срок минус снятое
+  function depAvailable(dep){
+    var d=dep.status==='closed'?dep.closeDate:localDate(today);
+    return Math.max(0,depAccruedTo(dep,d)-(Number(dep.withdrawnInterest)||0));
+  }
   function depEarnedTotal(dep){
     var inc=0,exp=0;
     (dep.history||[]).forEach(function(h){
@@ -287,13 +294,13 @@
     el('resDeposits').textContent=money(depSum);
     el('resInvestments').textContent=money(invBalance());
     el('resSavings').textContent=money(savingsTotalAllTime());
-    var toClose=active.reduce(function(a,d){return a+depositValueAt(d,d.closeDate)-(Number(d.withdrawnInterest)||0);},0);
+    var toClose=active.reduce(function(a,d){return a+(Number(d.principal)||0)+depAccruedTo(d,d.closeDate)-(Number(d.withdrawnInterest)||0);},0);
     el('resCloseLine').textContent=active.length?('К закрытию всех вкладов: '+money(toClose)+' (без учёта НДФЛ)'):'Активных вкладов пока нет.';
 
     // Календарь закрытий
     var cal='';
     active.slice(0,5).forEach(function(d){
-      var gain=depositValueAt(d,d.closeDate)-(Number(d.withdrawnInterest)||0)-Number(d.principal);
+          var gain=depAccruedTo(d,d.closeDate)-(Number(d.withdrawnInterest)||0);
       var overdue=String(d.closeDate)<=localDate(today);
       cal+='<div class="cal-row'+(overdue?' cal-overdue':'')+'"><span>'+safe(humanDate(d.closeDate))+' — '+safe(d.name)+'</span><b>+'+money(Math.max(0,gain))+'</b></div>';
     });
@@ -324,7 +331,7 @@
       inner+='</div>';
       if(!closedCard){
         inner+='<div style="text-align:right;flex-shrink:0"><span class="amount">'+money(depCurrent(dep))+'</span>'
-          +'<div class="entry-meta">К закрытию: '+money(depositValueAt(dep,dep.closeDate)-(Number(dep.withdrawnInterest)||0))+'</div></div>';
+              +'<div class="entry-meta">К закрытию: '+money((Number(dep.principal)||0)+depAccruedTo(dep,dep.closeDate)-(Number(dep.withdrawnInterest)||0))+'</div></div>';
       }else{
         inner+='<div style="text-align:right;flex-shrink:0"><span class="amount">Заработано: '+money(depEarnedTotal(dep))+'</span></div>';
       }
@@ -344,7 +351,8 @@
       if(expDepId===dep.id){
         var h=(dep.history||[]);
         var hl=h.length?h.map(function(ev){
-            var line={open:'Открыт',edit:'Изменён',prolong:'Продлён',withdraw:'Сняты проценты',reopen:'Переоформлен',close:'Закрыт'}[ev.type]||ev.type;
+          var line={open:'Открыт',edit:'Изменён',prolong:'Продлён',withdraw:'Сняты проценты',reopen:'Переоформлен',close:'Закрыт'}[ev.type]||ev.type;
+          var extra='';
           if(ev.type==='withdraw')extra=' — '+money(ev.amount||0);
           if(ev.type==='close')extra=' — возврат '+money(ev.amount||0);
           if(ev.type==='reopen')extra=' — новый вклад '+money(ev.principal||0);
@@ -394,9 +402,10 @@
       el('actNewAmount').value='';
       el('actNewRate').value=dep.rate;
       el('actNewOpen').value=localDate(today);
-      el('actNewClose2').value='';
+      el('actNewMonths').value='';
+      el('actNewCloseHuman').textContent='';
     }else{
-      var byTerm=depTotalNow(dep)-(Number(dep.withdrawnInterest)||0);
+        var byTerm=depTotalNow(dep);
       info='По сроку вернётся: '+money(byTerm)+'. Досрочно: тело '+money(dep.principal)+' (проценты сгорают).';
       el('actDate').value=localDate(today);
       el('actEarly').checked=false;
@@ -426,7 +435,7 @@
   el('actEarly').addEventListener('change',function(){
     var dep=findDep(depModalId);
     if(!dep)return;
-    el('actReturn').value=(el('actEarly').checked?Number(dep.principal):depTotalNow(dep)-(Number(dep.withdrawnInterest)||0)).toFixed(2);
+        el('actReturn').value=(el('actEarly').checked?Number(dep.principal):depTotalNow(dep)).toFixed(2);
   });
 
   el('depModalSubmit').addEventListener('submit',function(e){e.preventDefault();});
@@ -446,10 +455,10 @@
       if(!isDateOk(nc)||nc<=d)return bad('Новая дата закрытия должна быть позже даты пролонгации.');
       var w=Number(el('actWithdraw').value)||0;
       if(w<0)return bad('Сумма снятия не может быть отрицательной.');
-      var avail=depositValueAt(dep,d)-(Number(dep.withdrawnInterest)||0)-(Number(dep.principal));
+      var avail=depAccruedTo(dep,d)-(Number(dep.withdrawnInterest)||0);
       if(w>avail+0.01)return bad('Доступно к снятию на эту дату: '+money(Math.max(0,avail))+'.');
       if(w>avail)w=avail;
-      var np=Math.round((depositValueAt(dep,d)-w)*100)/100;
+      var np=Math.round((Number(dep.principal)+depAccruedTo(dep,d)-(Number(dep.withdrawnInterest)||0)-w)*100)/100;
       if(w>0)addJournalRecord('income','Проценты по вкладу',w,d,'Проценты по вкладу «'+dep.name+'»');
       dep.principal=np;dep.openDate=d;dep.closeDate=nc;dep.rate=nr;dep.withdrawnInterest=0;
       dep.history.push({type:'prolong',date:d,withdraw:w,principal:np,rate:nr,closeDate:nc});
@@ -479,9 +488,10 @@
       if(!isDateOk(no))return bad('Укажи дату открытия.');
       var nr2=Number(el('actNewRate').value);
       if(!isFinite(nr2)||nr2<=0||nr2>100)return bad('Укажи ставку от 0 до 100.');
-      var nc2=el('actNewClose2').value;
-      if(!isDateOk(nc2)||nc2<=no)return bad('Дата закрытия должна быть позже открытия.');
-      var ret=depTotalNow(dep)-(Number(dep.withdrawnInterest)||0);
+      var nm=Math.floor(Number(el('actNewMonths').value));
+      if(!isFinite(nm)||nm<1)return bad('Укажи срок в месяцах.');
+      var nc2=localDate(addMonths(parseYMD(no),nm));
+      var ret=depTotalNow(dep);
       if(ret>0)addJournalRecord('income','Возврат вклада',ret,no,'Вклад «'+dep.name+'» закрыт (переоформление)');
       addJournalRecord('expense','Вклад',na,no,'Вклад «'+nn+'» открыт');
       dep.name=nn;dep.openDate=no;dep.closeDate=nc2;dep.principal=na;dep.rate=nr2;dep.withdrawnInterest=0;
@@ -558,12 +568,13 @@
     el('depFormPanel').style.display='none';
     el('message').textContent='Вклад открыт. В журнал добавлен расход.';
   });
-    el('depFormCancel').addEventListener('click',function(){
+      el('depFormCancel').addEventListener('click',function(){
     editingDepId=null;
     el('depFormSubmit').textContent='Открыть вклад';
     el('depFormPanel').style.display='none';
   });
-    function openDepEdit(depId){
+
+  function openDepEdit(depId){
     var dep=findDep(depId);
     if(!dep)return;
     editingDepId=depId;
@@ -599,6 +610,9 @@
   el('depOpen').addEventListener('change',syncDepClose);
   el('depMonths').addEventListener('input',syncDepClose);
   el('depQMonths').addEventListener('input',syncDepQClose);
+  el('actNewOpen').addEventListener('change',syncReopenClose);
+  el('actNewMonths').addEventListener('input',syncReopenClose);
+
 
   // ---------- Инвестиции ----------
   var investments=[];
@@ -954,8 +968,8 @@
         +'<div style="min-width:0"><div class="entry-title">'+safe(r.category)+(r.note?' — '+safe(r.note):'')+'</div>'
         +'<div class="entry-meta">'+safe(humanDate(r.date))+' · '+label+'</div></div>'
         +'<div class="row"><span class="amount">'+sign+money(r.amount)+'</span>'
-        +'<button class="btn-edit" type="button" data-edit="'+r.id+'">✎</button>'
-        +'<button class="btn-danger" type="button" data-del="'+r.id+'">Удалить</button></div>'
+        +'<button class="btn-edit" type="button" data-edit="'+r.id+'" title="Редактировать">✎</button>'
+        +'<button class="btn-danger" type="button" data-del="'+r.id+'" title="Удалить">✕</button></div>'
         +'</div></div>';
     });
     el('entries').innerHTML=html;
@@ -1097,7 +1111,11 @@
   el('editCancel').addEventListener('click',closeEdit);
 
   el('month').addEventListener('change',render);
-  el('filterKind').addEventListener('change',render);
+  el('filterKind').addEventListener('change',function(){
+    fillFilterCategories();
+    el('filterCategory').value='all';
+    render();
+  });
   el('filterCategory').addEventListener('change',render);
 
   // ---------- Экспорт CSV ----------
@@ -1134,6 +1152,7 @@
         });
         normalizeRecords();
         persist();
+        fillFilterCategories();
         if(Array.isArray(data.deposits)){
           deposits=data.deposits.filter(function(d){return d&&isDateOk(d.openDate)&&isDateOk(d.closeDate)&&Number(d.principal)>0;})
             .map(function(d){d.id=Number(d.id)||newId();d.history=Array.isArray(d.history)?d.history:[];d.withdrawnInterest=Number(d.withdrawnInterest)||0;d.status=d.status||'active';return d;});
@@ -1209,6 +1228,7 @@
         records=fresh;
         normalizeRecords();
         persist();
+        fillFilterCategories();
         render();
         applyDepositsFromServer(data.deposits);
         applyInvestmentsFromServer(data.investments);
