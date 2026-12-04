@@ -94,10 +94,12 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
 <body>
 <div class="row" style="margin-top:8px">
   <h1 style="margin:0">Мои финансы</h1>
-  <span class="bell-wrap">
-    <button class="btn-icon" type="button" id="bell" title="Напоминания" aria-label="Напоминания">🔔<span class="bell-dot" id="bellDot"></span></button>
+  <span style="display:flex;align-items:center;gap:2px;flex-shrink:0">
+    <span class="bell-wrap">
+      <button class="btn-icon" type="button" id="bell" title="Напоминания" aria-label="Напоминания">🔔<span class="bell-dot" id="bellDot"></span></button>
+    </span>
+    <button class="btn-icon" type="button" id="sync" title="Загрузить из таблицы" aria-label="Загрузить из таблицы">🔄</button>
   </span>
-  <button class="btn-icon" type="button" id="sync" title="Загрузить из таблицы" aria-label="Загрузить из таблицы">🔄</button>
 </div>
 <div id="bellPanel"><div id="bellList"></div></div>
 <p class="alert-line" id="depositAlert"></p>
@@ -146,8 +148,9 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
       <input id="depQName" type="text" maxlength="60" placeholder="Например, Т-Банк накопительный">
       <label for="depQRate">Ставка, % в год</label>
       <input id="depQRate" type="number" min="0.01" max="100" step="0.01" inputmode="decimal" placeholder="Например, 13">
-      <label for="depQClose">Дата закрытия</label>
-      <input id="depQClose" type="date">
+      <label for="depQMonths">Срок, месяцев</label>
+<input id="depQMonths" type="number" min="1" step="1" inputmode="numeric" placeholder="Например, 3">
+<div class="date-human" id="depQCloseHuman"></div>
       <p class="muted" style="margin:8px 0 0">Карточка появится на странице «Резервы», в журнал уйдёт расход.</p>
     </div>
 
@@ -260,8 +263,9 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
       <input id="depOpen" type="date" required>
       <label for="depRate">Ставка, % в год</label>
       <input id="depRate" type="number" min="0.01" max="100" step="0.01" inputmode="decimal" required>
-      <label for="depClose">Дата закрытия</label>
-      <input id="depClose" type="date" required>
+      <label for="depMonths">Срок, месяцев</label>
+<input id="depMonths" type="number" min="1" step="1" inputmode="numeric" placeholder="Например, 3">
+<div class="date-human" id="depCloseHuman"></div>
       <p class="muted" style="margin:8px 0 0">В журнал уйдёт расход «Вклад» датой открытия. Капитализация — ежемесячная, по датам.</p>
       <div class="actions">
         <button class="btn-primary" type="submit">Открыть вклад</button>
@@ -362,8 +366,8 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
   <div id="actErr"></div>
 </form>
 
-<p class="version">версия 0.7.0 — GitHub Pages</p>
+<p class="version">версия 0.7.1 — GitHub Pages</p>
 
-<script src="app.js?v=0.7.0"></script>
+<script src="app.js?v=0.7.1"></script>
 </body>
 </html>
