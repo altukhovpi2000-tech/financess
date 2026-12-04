@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.7.1';
+  var VERSION='0.7.2';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -75,9 +75,10 @@
     if(!Array.isArray(records)){records=[];}
   }catch(e){records=[];}
 
-  function normalizeRecords(){
+    function normalizeRecords(){
     records.forEach(function(r){
       if(r.kind==='saving'){r.kind='reserve';r.category=SAVING_CAT;}
+      if(r.kind==='reserve'&&r.category==='Вклад'){r.kind='expense';}
     });
   }
   normalizeRecords();
@@ -328,6 +329,8 @@
           +'<button class="btn-mini" type="button" data-depwithdraw="'+dep.id+'">Вывести проценты</button>'
           +'<button class="btn-mini" type="button" data-depreopen="'+dep.id+'">Переобувка</button>'
           +'<button class="btn-mini" type="button" data-depclose="'+dep.id+'">Закрыть</button>';
+      }else{
+        inner+='<button class="btn-mini" type="button" data-depdel="'+dep.id+'">Удалить</button>';
       }
       inner+='</div>';
       if(expDepId===dep.id){
@@ -473,7 +476,7 @@
       if(!isDateOk(nc2)||nc2<=no)return bad('Дата закрытия должна быть позже открытия.');
       var ret=depTotalNow(dep)-(Number(dep.withdrawnInterest)||0);
       if(ret>0)addJournalRecord('income','Возврат вклада',ret,no,'Вклад «'+dep.name+'» закрыт (переоформление)');
-      addJournalRecord('reserve','Вклад',na,no,'Вклад «'+nn+'» открыт');
+      addJournalRecord('expense','Вклад',na,no,'Вклад «'+nn+'» открыт');
       dep.name=nn;dep.openDate=no;dep.closeDate=nc2;dep.principal=na;dep.rate=nr2;dep.withdrawnInterest=0;
       dep.history.push({type:'reopen',date:no,returned:ret,principal:na,rate:nr2,closeDate:nc2});
       dep.lastUpdated=new Date().toISOString();
@@ -517,7 +520,7 @@
     deposits.push(dep);
     persistDep();
     sendDeposit(dep,'depAdd');
-    addJournalRecord('reserve','Вклад',amount,od,'Вклад «'+name+'» открыт');
+    addJournalRecord('expense','Вклад',amount,od,'Вклад «'+name+'» открыт');
     el('depName').value='';el('depAmount').value='';el('depRate').value='';el('depMonths').value='';el('depCloseHuman').textContent='';
     renderReserves();
     el('message').textContent='Вклад открыт. В журнал добавлен расход.';
@@ -660,6 +663,22 @@
     if(r){openDepModal('reopen',Number(r.getAttribute('data-depreopen')));return;}
     var c=e.target.closest('[data-depclose]');
     if(c){openDepModal('close',Number(c.getAttribute('data-depclose')));return;}
+    var x=e.target.closest('[data-depdel]');
+    if(x){
+      var delId=Number(x.getAttribute('data-depdel'));
+      var dEl=findDep(delId);
+      if(!dEl)return;
+      if(!confirm('Удалить закрытый вклад «'+dEl.name+'» из истории? Карточка исчезнет, записи журнала останутся.')){return;}
+      deposits=deposits.filter(function(z){return Number(z.id)!==delId;});
+      persistDep();
+      if(ENDPOINT&&ENDPOINT.indexOf('http')===0){
+        var payload={token:SECRET,action:'depDelete',id:delId};
+        fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)}).catch(function(){});
+      }
+      renderReserves();
+      el('message').textContent='Вклад удалён из истории.';
+      return;
+    }
   });
 
   // ---------- Вклады: загрузка из таблицы ----------
@@ -916,7 +935,7 @@
       deposits.push(dep);
       persistDep();
       sendDeposit(dep,'depAdd');
-      addJournalRecord('reserve','Вклад',amount,date,'Вклад «'+qName+'» открыт');
+      addJournalRecord('expense','Вклад',amount,date,'Вклад «'+qName+'» открыт');
       el('depQName').value='';el('depQRate').value='';el('depQMonths').value='';el('depQCloseHuman').textContent='';
       el('depQuick').style.display='none';
       renderReserves();
