@@ -74,7 +74,9 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
 .alert-line{min-height:0;color:#9d3027;font-size:13px;margin:0 0 14px}
 /* Вклады */
 .dep-card{background:#f4f5f1;border:1px solid #e5e7e1;border-radius:14px;padding:14px;margin-top:10px}
-.dep-closed{opacity:.55;background:#eceee9}
+.dep-closed{background:#eceee9}
+.dep-closed .entry-title,.dep-closed .entry-meta,.dep-closed .amount{opacity:.55}
+.dep-group-title{font-weight:700;font-size:12px;color:#686d66;text-transform:uppercase;letter-spacing:.04em;margin:16px 0 2px}
 .dep-progress{height:6px;background:#e2e5de;border-radius:999px;margin-top:8px;overflow:hidden}
 .dep-progress-fill{height:100%;background:#263c31;border-radius:999px}
 .dep-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -268,7 +270,7 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
 <div class="date-human" id="depCloseHuman"></div>
       <p class="muted" style="margin:8px 0 0">В журнал уйдёт расход «Вклад» датой открытия. Капитализация — ежемесячная, по датам.</p>
       <div class="actions">
-        <button class="btn-primary" type="submit">Открыть вклад</button>
+        <button class="btn-primary" type="submit" id="depFormSubmit">Открыть вклад</button>
         <button class="btn-secondary" type="button" id="depFormCancel">Отмена</button>
       </div>
     </form>
@@ -367,8 +369,8 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
   <div id="actErr"></div>
 </form>
 
-<p class="version">версия 0.7.2 — GitHub Pages</p>
+<p class="version">версия 0.7.3 — GitHub Pages</p>
 
-<script src="app.js?v=0.7.2"></script>
+<script src="app.js?v=0.7.3"></script>
 </body>
 </html>
