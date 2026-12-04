@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.7.0';
+  var VERSION='0.7.1';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -41,6 +41,22 @@
   }
   function daysBetween(a,b){return Math.round((b-a)/86400000);}
   function isDateOk(s){return /^\d{4}-\d{2}-\d{2}$/.test(String(s||''));}
+
+  // Подписи даты закрытия по сроку в месяцах (формы открытия вклада)
+  function syncDepClose(){
+    var od=el('depOpen').value;
+    var n=Math.floor(Number(el('depMonths').value));
+    if(isDateOk(od)&&isFinite(n)&&n>=1){
+      el('depCloseHuman').textContent='Вклад закроется: '+humanDate(localDate(addMonths(parseYMD(od),n)));
+    }else{el('depCloseHuman').textContent='';}
+  }
+  function syncDepQClose(){
+    var od=el('date').value;
+    var n=Math.floor(Number(el('depQMonths').value));
+    if(isDateOk(od)&&isFinite(n)&&n>=1){
+      el('depQCloseHuman').textContent='Вклад закроется: '+humanDate(localDate(addMonths(parseYMD(od),n)));
+    }else{el('depQCloseHuman').textContent='';}
+  }
 
   el('date').value=localDate(today);
   el('month').value=localDate(today).slice(0,7);
@@ -368,7 +384,7 @@
       el('actNewAmount').value='';
       el('actNewRate').value=dep.rate;
       el('actNewOpen').value=localDate(today);
-      el('actNewClose').value='';
+      el('actNewClose2').value='';
     }else{
       var byTerm=depTotalNow(dep)-(Number(dep.withdrawnInterest)||0);
       info='По сроку вернётся: '+money(byTerm)+'. Досрочно: тело '+money(dep.principal)+' (проценты сгорают).';
@@ -487,12 +503,13 @@
     var amount=Number(el('depAmount').value);
     var od=el('depOpen').value;
     var rate=Number(el('depRate').value);
-    var cd=el('depClose').value;
+    var months=Math.floor(Number(el('depMonths').value));
     if(!name){el('message').textContent='Укажи название (банк).';return;}
     if(!isFinite(amount)||amount<=0){el('message').textContent='Введи сумму больше нуля.';return;}
     if(!isDateOk(od)){el('message').textContent='Укажи дату открытия.';return;}
     if(!isFinite(rate)||rate<=0||rate>100){el('message').textContent='Укажи ставку от 0 до 100.';return;}
-    if(!isDateOk(cd)||cd<=od){el('message').textContent='Дата закрытия должна быть позже открытия.';return;}
+    if(!isFinite(months)||months<1){el('message').textContent='Укажи срок в месяцах.';return;}
+    var cd=localDate(addMonths(parseYMD(od),months));
     var dep={id:newId(),name:name,openDate:od,closeDate:cd,principal:amount,rate:rate,
       withdrawnInterest:0,status:'active',
       history:[{type:'open',date:od,principal:amount,rate:rate,closeDate:cd}],
@@ -501,16 +518,27 @@
     persistDep();
     sendDeposit(dep,'depAdd');
     addJournalRecord('reserve','Вклад',amount,od,'Вклад «'+name+'» открыт');
-    el('depName').value='';el('depAmount').value='';el('depRate').value='';el('depClose').value='';
+    el('depName').value='';el('depAmount').value='';el('depRate').value='';el('depMonths').value='';el('depCloseHuman').textContent='';
     renderReserves();
     el('message').textContent='Вклад открыт. В журнал добавлен расход.';
   });
 
   el('depFormCancel').addEventListener('click',function(){el('depFormPanel').style.display='none';});
+
   el('openDepBtn').addEventListener('click',function(){
     var p=el('depFormPanel');
-    p.style.display=p.style.display==='none'?'block':'none';
+    var opening=p.style.display==='none';
+    p.style.display=opening?'block':'none';
+    if(opening){
+      el('depOpen').value=localDate(today);
+      el('depMonths').value='';
+      el('depCloseHuman').textContent='';
+    }
   });
+
+  el('depOpen').addEventListener('change',syncDepClose);
+  el('depMonths').addEventListener('input',syncDepClose);
+  el('depQMonths').addEventListener('input',syncDepQClose);
 
   // ---------- Инвестиции ----------
   var investments=[];
@@ -877,9 +905,10 @@
     if(pickedKind==='reserve'&&pickedCategory==='Вклад'){
       var qName=el('depQName').value.trim()||'Вклад';
       var qRate=Number(el('depQRate').value);
-      var qClose=el('depQClose').value;
+      var qMonths=Math.floor(Number(el('depQMonths').value));
       if(!isFinite(qRate)||qRate<=0||qRate>100){el('message').textContent='Укажи ставку вклада от 0 до 100.';return;}
-      if(!isDateOk(qClose)||qClose<=date){el('message').textContent='Дата закрытия вклада должна быть позже даты открытия.';return;}
+      if(!isFinite(qMonths)||qMonths<1){el('message').textContent='Укажи срок вклада в месяцах.';return;}
+      var qClose=localDate(addMonths(parseYMD(date),qMonths));
       var dep={id:newId(),name:qName,openDate:date,closeDate:qClose,principal:amount,rate:qRate,
         withdrawnInterest:0,status:'active',
         history:[{type:'open',date:date,principal:amount,rate:qRate,closeDate:qClose}],
@@ -888,7 +917,7 @@
       persistDep();
       sendDeposit(dep,'depAdd');
       addJournalRecord('reserve','Вклад',amount,date,'Вклад «'+qName+'» открыт');
-      el('depQName').value='';el('depQRate').value='';el('depQClose').value='';
+      el('depQName').value='';el('depQRate').value='';el('depQMonths').value='';el('depQCloseHuman').textContent='';
       el('depQuick').style.display='none';
       renderReserves();
       el('message').textContent='Вклад открыт: карточка на странице «Резервы», расход в журнале.';
