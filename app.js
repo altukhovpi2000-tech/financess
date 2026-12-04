@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.7.4';
+  var VERSION='0.7.5';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -235,6 +235,7 @@
     if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
     var payload={token:SECRET,action:action||'depUpdate',id:dep.id,name:dep.name,openDate:dep.openDate,
       closeDate:dep.closeDate,principal:dep.principal,rate:dep.rate,withdrawnInterest:dep.withdrawnInterest||0,
+      carriedInterest:dep.carriedInterest||0,
       status:dep.status,history:dep.history||[],lastUpdated:dep.lastUpdated||new Date().toISOString()};
     fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)}).catch(function(){});
   }
@@ -258,14 +259,17 @@
 
   function depTotalNow(dep){
     var d=dep.status==='closed'?dep.closeDate:localDate(today);
-    return Math.max(0,(Number(dep.principal)||0)+depAccruedTo(dep,d)-(Number(dep.withdrawnInterest)||0));
+    return Math.max(0,(Number(dep.principal)||0)+depAccruedTo(dep,d)
+      +(Number(dep.carriedInterest)||0)-(Number(dep.withdrawnInterest)||0));
   }
-  // Лежит на вкладе: тело + накопленные проценты минус снятое
+  // Лежит на вкладе: тело + проценты текущего срока + зачисленные при прошлой
+  // пролонгации, минус снятое
   function depCurrent(dep){return depTotalNow(dep);}
-  // Доступно к снятию: всё начисленное за текущий срок минус снятое
+  // Доступно к снятию: проценты, зачисленные при последней пролонгации, минус снятое.
+  // Проценты текущего срока станут доступны после пролонгации.
   function depAvailable(dep){
-    var d=dep.status==='closed'?dep.closeDate:localDate(today);
-    return Math.max(0,depAccruedTo(dep,d)-(Number(dep.withdrawnInterest)||0));
+    if(dep.status==='closed')return 0;
+    return Math.max(0,(Number(dep.carriedInterest)||0)-(Number(dep.withdrawnInterest)||0));
   }
   function depEarnedTotal(dep){
     var inc=0,exp=0;
@@ -294,13 +298,13 @@
     el('resDeposits').textContent=money(depSum);
     el('resInvestments').textContent=money(invBalance());
     el('resSavings').textContent=money(savingsTotalAllTime());
-    var toClose=active.reduce(function(a,d){return a+(Number(d.principal)||0)+depAccruedTo(d,d.closeDate)-(Number(d.withdrawnInterest)||0);},0);
+    var toClose=active.reduce(function(a,d){return a+(Number(d.principal)||0)+depAccruedTo(d,d.closeDate)+(Number(d.carriedInterest)||0)-(Number(d.withdrawnInterest)||0);},0);
     el('resCloseLine').textContent=active.length?('К закрытию всех вкладов: '+money(toClose)+' (без учёта НДФЛ)'):'Активных вкладов пока нет.';
 
     // Календарь закрытий
     var cal='';
     active.slice(0,5).forEach(function(d){
-          var gain=depAccruedTo(d,d.closeDate)-(Number(d.withdrawnInterest)||0);
+      var gain=depAccruedTo(d,d.closeDate)+(Number(d.carriedInterest)||0)-(Number(d.withdrawnInterest)||0);
       var overdue=String(d.closeDate)<=localDate(today);
       cal+='<div class="cal-row'+(overdue?' cal-overdue':'')+'"><span>'+safe(humanDate(d.closeDate))+' — '+safe(d.name)+'</span><b>+'+money(Math.max(0,gain))+'</b></div>';
     });
@@ -331,7 +335,7 @@
       inner+='</div>';
       if(!closedCard){
         inner+='<div style="text-align:right;flex-shrink:0"><span class="amount">'+money(depCurrent(dep))+'</span>'
-              +'<div class="entry-meta">К закрытию: '+money((Number(dep.principal)||0)+depAccruedTo(dep,dep.closeDate)-(Number(dep.withdrawnInterest)||0))+'</div></div>';
+            +'<div class="entry-meta">К закрытию: '+money((Number(dep.principal)||0)+depAccruedTo(dep,dep.closeDate)+(Number(dep.carriedInterest)||0)-(Number(dep.withdrawnInterest)||0))+'</div></div>';
       }else{
         inner+='<div style="text-align:right;flex-shrink:0"><span class="amount">Заработано: '+money(depEarnedTotal(dep))+'</span></div>';
       }
@@ -386,7 +390,9 @@
     el('depModalTitle').textContent=titles[mode]||'';
     var info='';
     if(mode==='prolong'){
-      info='Сейчас на вкладе: '+money(depCurrent(dep))+'. Доступно к снятию: '+money(depAvailable(dep))+'.';
+      var aNow=depAccruedTo(dep,dep.closeDate);
+      var poolRem=Math.max(0,(Number(dep.carriedInterest)||0)-(Number(dep.withdrawnInterest)||0));
+      info='Сейчас на вкладе: '+money(depCurrent(dep))+'. К снятию на дату пролонгации: '+money(Math.max(0,aNow))+'. Неснятые проценты прошлых сроков ('+money(poolRem)+') капитализируются в тело.';
       el('actDate').value=dep.closeDate;
       el('actRate').value=dep.rate;
       var term=daysBetween(parseYMD(dep.openDate),parseYMD(dep.closeDate));
@@ -455,13 +461,18 @@
       if(!isDateOk(nc)||nc<=d)return bad('Новая дата закрытия должна быть позже даты пролонгации.');
       var w=Number(el('actWithdraw').value)||0;
       if(w<0)return bad('Сумма снятия не может быть отрицательной.');
-      var avail=depAccruedTo(dep,d)-(Number(dep.withdrawnInterest)||0);
-      if(w>avail+0.01)return bad('Доступно к снятию на эту дату: '+money(Math.max(0,avail))+'.');
-      if(w>avail)w=avail;
-      var np=Math.round((Number(dep.principal)+depAccruedTo(dep,d)-(Number(dep.withdrawnInterest)||0)-w)*100)/100;
+      var w=Number(el('actWithdraw').value)||0;
+      if(w<0)return bad('Сумма снятия не может быть отрицательной.');
+      var a=depAccruedTo(dep,d);
+      if(w>a+0.01)return bad('К снятию на дату пролонгации: '+money(Math.max(0,a))+'.');
+      if(w>a)w=a;
+      var poolRem=Math.max(0,(Number(dep.carriedInterest)||0)-(Number(dep.withdrawnInterest)||0));
+      var newCarried=Math.round((a-w)*100)/100;
+      var np=Math.round((Number(dep.principal)+poolRem)*100)/100;
       if(w>0)addJournalRecord('income','Проценты по вкладу',w,d,'Проценты по вкладу «'+dep.name+'»');
-      dep.principal=np;dep.openDate=d;dep.closeDate=nc;dep.rate=nr;dep.withdrawnInterest=0;
-      dep.history.push({type:'prolong',date:d,withdraw:w,principal:np,rate:nr,closeDate:nc});
+      dep.principal=np;dep.carriedInterest=newCarried;dep.withdrawnInterest=0;
+      dep.openDate=d;dep.closeDate=nc;dep.rate=nr;
+      dep.history.push({type:'prolong',date:d,withdraw:w,carried:newCarried,principal:np,rate:nr,closeDate:nc});
       dep.lastUpdated=new Date().toISOString();
       persistDep();sendDeposit(dep,'depUpdate');
       el('message').textContent='Вклад продлён.'+(w>0?' Проценты сняты в журнал доходов.':'');
@@ -494,7 +505,7 @@
       var ret=depTotalNow(dep);
       if(ret>0)addJournalRecord('income','Возврат вклада',ret,no,'Вклад «'+dep.name+'» закрыт (переоформление)');
       addJournalRecord('expense','Вклад',na,no,'Вклад «'+nn+'» открыт');
-      dep.name=nn;dep.openDate=no;dep.closeDate=nc2;dep.principal=na;dep.rate=nr2;dep.withdrawnInterest=0;
+      dep.name=nn;dep.openDate=no;dep.closeDate=nc2;dep.principal=na;dep.rate=nr2;dep.withdrawnInterest=0;dep.carriedInterest=0;
       dep.history.push({type:'reopen',date:no,returned:ret,principal:na,rate:nr2,closeDate:nc2});
       dep.lastUpdated=new Date().toISOString();
       persistDep();sendDeposit(dep,'depUpdate');
@@ -762,7 +773,8 @@
       if(!Array.isArray(h))h=[];
       return {id:Number(d.id)||newId(),name:String(d.name||''),openDate:normDateStr(d.openDate),
         closeDate:normDateStr(d.closeDate),principal:Number(d.principal)||0,rate:Number(d.rate)||0,
-        withdrawnInterest:Number(d.withdrawn)||0,status:String(d.status||'active'),
+        withdrawnInterest:Number(d.withdrawn)||0,carriedInterest:Number(d.carriedInterest)||0,
+        status:String(d.status||'active'),
         history:h,lastUpdated:String(d.lastUpdated||'')};
     }).filter(function(d){return isDateOk(d.openDate)&&isDateOk(d.closeDate)&&d.principal>0;});
     persistDep();
@@ -1155,7 +1167,7 @@
         fillFilterCategories();
         if(Array.isArray(data.deposits)){
           deposits=data.deposits.filter(function(d){return d&&isDateOk(d.openDate)&&isDateOk(d.closeDate)&&Number(d.principal)>0;})
-            .map(function(d){d.id=Number(d.id)||newId();d.history=Array.isArray(d.history)?d.history:[];d.withdrawnInterest=Number(d.withdrawnInterest)||0;d.status=d.status||'active';return d;});
+                .map(function(d){d.id=Number(d.id)||newId();d.history=Array.isArray(d.history)?d.history:[];d.withdrawnInterest=Number(d.withdrawnInterest)||0;d.carriedInterest=Number(d.carriedInterest)||0;d.status=d.status||'active';return d;});
           persistDep();
           deposits.forEach(function(d){sendDeposit(d,'depAdd');});
         }
