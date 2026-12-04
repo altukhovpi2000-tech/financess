@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.7.2';
+  var VERSION='0.7.3';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -271,6 +271,7 @@
 
   // ---------- Вклады: карточки ----------
   var expDepId=null;
+  var editingDepId=null;
   function toggleDepCard(id){
     expDepId=(expDepId===id)?null:id;
     renderReserves();
@@ -299,8 +300,14 @@
     el('closeCalendar').innerHTML=cal||'<div class="muted">Активных вкладов нет — закрывать нечего.</div>';
 
     var html='';
+    var groupSeen='';
     active.concat(closed).forEach(function(dep){
       var closedCard=dep.status==='closed';
+      var grp=closedCard?'closed':'active';
+      if(grp!==groupSeen){
+        groupSeen=grp;
+        html+='<div class="dep-group-title">'+(grp==='active'?'Активные':'Закрытые')+' — '+(grp==='active'?active.length:closed.length)+'</div>';
+      }
       var cls='dep-card'+(closedCard?' dep-closed':'');
       var inner='';
       inner+='<div class="row"><div style="min-width:0"><div class="entry-title">'+safe(dep.name)+'</div>';
@@ -325,7 +332,8 @@
       inner+='<div class="dep-actions">'
         +'<button class="btn-mini" type="button" data-dephist="'+dep.id+'">История</button>';
       if(!closedCard){
-        inner+='<button class="btn-mini" type="button" data-depprolong="'+dep.id+'">Продлено</button>'
+        inner+='<button class="btn-mini" type="button" data-depedit="'+dep.id+'">Изменить</button>'
+          +'<button class="btn-mini" type="button" data-depprolong="'+dep.id+'">Продлено</button>'
           +'<button class="btn-mini" type="button" data-depwithdraw="'+dep.id+'">Вывести проценты</button>'
           +'<button class="btn-mini" type="button" data-depreopen="'+dep.id+'">Переобувка</button>'
           +'<button class="btn-mini" type="button" data-depclose="'+dep.id+'">Закрыть</button>';
@@ -336,8 +344,7 @@
       if(expDepId===dep.id){
         var h=(dep.history||[]);
         var hl=h.length?h.map(function(ev){
-          var line={open:'Открыт',prolong:'Продлён',withdraw:'Сняты проценты',reopen:'Переоформлен',close:'Закрыт'}[ev.type]||ev.type;
-          var extra='';
+            var line={open:'Открыт',edit:'Изменён',prolong:'Продлён',withdraw:'Сняты проценты',reopen:'Переоформлен',close:'Закрыт'}[ev.type]||ev.type;
           if(ev.type==='withdraw')extra=' — '+money(ev.amount||0);
           if(ev.type==='close')extra=' — возврат '+money(ev.amount||0);
           if(ev.type==='reopen')extra=' — новый вклад '+money(ev.principal||0);
@@ -513,6 +520,31 @@
     if(!isFinite(rate)||rate<=0||rate>100){el('message').textContent='Укажи ставку от 0 до 100.';return;}
     if(!isFinite(months)||months<1){el('message').textContent='Укажи срок в месяцах.';return;}
     var cd=localDate(addMonths(parseYMD(od),months));
+    if(editingDepId!==null){
+      var old=findDep(editingDepId);
+      if(old){
+        var jr=null;
+        for(var i=0;i<records.length;i++){
+          if(records[i].kind==='expense'&&records[i].category==='Вклад'&&records[i].date===old.openDate&&records[i].note==='Вклад «'+old.name+'» открыт'){jr=records[i];break;}
+        }
+        old.name=name;old.openDate=od;old.closeDate=cd;old.principal=amount;old.rate=rate;
+        old.lastUpdated=new Date().toISOString();
+        old.history.push({type:'edit',date:localDate(today),principal:amount,rate:rate,closeDate:cd});
+        if(jr){
+          jr.date=od;jr.amount=amount;jr.note='Вклад «'+name+'» открыт';
+          persist();
+          sendUpdate(jr);
+        }
+        persistDep();sendDeposit(old,'depUpdate');
+        el('message').textContent='Вклад обновлён.';
+      }
+      editingDepId=null;
+      el('depFormSubmit').textContent='Открыть вклад';
+      el('depFormPanel').style.display='none';
+      el('depName').value='';el('depAmount').value='';el('depRate').value='';el('depMonths').value='';el('depCloseHuman').textContent='';
+      renderReserves();
+      return;
+    }
     var dep={id:newId(),name:name,openDate:od,closeDate:cd,principal:amount,rate:rate,
       withdrawnInterest:0,status:'active',
       history:[{type:'open',date:od,principal:amount,rate:rate,closeDate:cd}],
@@ -523,16 +555,41 @@
     addJournalRecord('expense','Вклад',amount,od,'Вклад «'+name+'» открыт');
     el('depName').value='';el('depAmount').value='';el('depRate').value='';el('depMonths').value='';el('depCloseHuman').textContent='';
     renderReserves();
+    el('depFormPanel').style.display='none';
     el('message').textContent='Вклад открыт. В журнал добавлен расход.';
   });
-
-  el('depFormCancel').addEventListener('click',function(){el('depFormPanel').style.display='none';});
+    el('depFormCancel').addEventListener('click',function(){
+    editingDepId=null;
+    el('depFormSubmit').textContent='Открыть вклад';
+    el('depFormPanel').style.display='none';
+  });
+    function openDepEdit(depId){
+    var dep=findDep(depId);
+    if(!dep)return;
+    editingDepId=depId;
+    el('depFormPanel').style.display='block';
+    el('depName').value=dep.name;
+    el('depAmount').value=dep.principal;
+    el('depOpen').value=dep.openDate;
+    el('depRate').value=dep.rate;
+    var months=1;
+    for(var m=1;m<=1200;m++){
+      var c=localDate(addMonths(parseYMD(dep.openDate),m));
+      if(c>=dep.closeDate){months=m;break;}
+    }
+    el('depMonths').value=months;
+    syncDepClose();
+    el('depFormSubmit').textContent='Сохранить изменения';
+    el('depFormPanel').scrollIntoView({behavior:'smooth',block:'start'});
+  }
 
   el('openDepBtn').addEventListener('click',function(){
     var p=el('depFormPanel');
     var opening=p.style.display==='none';
     p.style.display=opening?'block':'none';
     if(opening){
+      editingDepId=null;
+      el('depFormSubmit').textContent='Открыть вклад';
       el('depOpen').value=localDate(today);
       el('depMonths').value='';
       el('depCloseHuman').textContent='';
@@ -655,6 +712,8 @@
   el('depList').addEventListener('click',function(e){
     var h=e.target.closest('[data-dephist]');
     if(h){toggleDepCard(Number(h.getAttribute('data-dephist')));return;}
+    var ed=e.target.closest('[data-depedit]');
+    if(ed){openDepEdit(Number(ed.getAttribute('data-depedit')));return;}
     var p=e.target.closest('[data-depprolong]');
     if(p){openDepModal('prolong',Number(p.getAttribute('data-depprolong')));return;}
     var w=e.target.closest('[data-depwithdraw]');
