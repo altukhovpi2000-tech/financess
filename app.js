@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.7.92';
+  var VERSION='0.7.94';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -156,9 +156,11 @@
     return s.slice(0,10);
   }
 
-    var PEND_KEY='my-pending-v1';
+  var PEND_KEY='my-pending-v1';
   var pending=[];
   var flushing=false;
+  var flushTimer=null;
+  var flushFails=0;
   try{pending=JSON.parse(localStorage.getItem(PEND_KEY)||'[]');}catch(e){pending=[];}
   if(!Array.isArray(pending)){pending=[];}
   function persistPending(){try{localStorage.setItem(PEND_KEY,JSON.stringify(pending));}catch(e){}}
@@ -168,25 +170,52 @@
     if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
     flushing=true;
     var payload=pending[0];
-    fetch(ENDPOINT,{method:'POST',mode:'cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)})
-      .then(function(r){return r.json();})
-      .then(function(data){
+    var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+    var tid=ctl?setTimeout(function(){ctl.abort();},15000):null;
+    fetch(ENDPOINT,{method:'POST',mode:'cors',headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify(payload),signal:ctl?ctl.signal:undefined})
+      .then(function(r){return r.text();})
+      .then(function(txt){
+        if(tid)clearTimeout(tid);
         flushing=false;
-        if(data&&data.ok){
+        var data=null;
+        try{data=JSON.parse(txt);}catch(e){data=null;}
+        if(!data){
+          flushFails++;
+          if(flushFails<5){
+            el('message').textContent='В очереди записей: '+pending.length+'. Сервер отвечает нечитаемо — проверь, опубликована ли новая версия Код.gs. Повторю.';
+            if(flushTimer)clearTimeout(flushTimer);
+            flushTimer=setTimeout(flushPending,10000);
+          }else{
+            el('message').textContent='В очереди записей: '+pending.length+'. Сервер стабильно отвечает нечитаемо — нужен новый деплой Код.gs.';
+          }
+          return;
+        }
+        if(flushTimer)clearTimeout(flushTimer);
+        flushFails=0;
+        if(data.ok){
           pending.shift();persistPending();
           el('message').textContent='Из очереди отправлено, осталось: '+pending.length+'.';
           if(pending.length){setTimeout(flushPending,800);}
         }else{
           pending.shift();persistPending();
-          el('message').textContent='Из очереди: сервер отклонил запись ('+((data&&data.error)||'причина неизвестна')+') — она удалена из очереди.';
+          el('message').textContent='Из очереди: сервер отклонил запись ('+(data.error||'причина неизвестна')+') — она удалена из очереди.';
         }
       })
       .catch(function(){
+        if(tid)clearTimeout(tid);
         flushing=false;
-        el('message').textContent='В очереди записей: '+pending.length+'. Связи пока нет — повторю позже.';
+        flushFails++;
+        if(flushFails<5){
+          el('message').textContent='В очереди записей: '+pending.length+'. Связи пока нет — повторю через 10 секунд.';
+          if(flushTimer)clearTimeout(flushTimer);
+          flushTimer=setTimeout(flushPending,10000);
+        }else{
+          el('message').textContent='В очереди записей: '+pending.length+'. Не смог дозвониться — попробую при появлении сети или после следующего действия.';
+        }
       });
   }
-  window.addEventListener('online',flushPending);
+  window.addEventListener('online',function(){flushFails=0;flushPending();});
   flushPending();
 
   function postToSheet(payload,onOk,onFail){
@@ -195,14 +224,16 @@
     var tid=ctl?setTimeout(function(){ctl.abort();},15000):null;
     fetch(ENDPOINT,{method:'POST',mode:'cors',headers:{'Content-Type':'text/plain'},
       body:JSON.stringify(payload),signal:ctl?ctl.signal:undefined})
-      .then(function(r){return r.json();})
-      .then(function(data){
+      .then(function(r){return r.text();})
+      .then(function(txt){
         if(tid)clearTimeout(tid);
+        var data=null;
+        try{data=JSON.parse(txt);}catch(e){data=null;}
         if(data&&data.ok){
           if(onOk)onOk();
           if(pending.length){setTimeout(flushPending,800);}
         }
-        else if(onFail)onFail('сервер отклонил: '+((data&&data.error)||'причина неизвестна'));
+        else if(onFail)onFail(data?('сервер отклонил: '+(data.error||'причина неизвестна')):'сервер ответил нечитаемо — проверь деплой Код.gs');
       })
       .catch(function(){
         if(tid)clearTimeout(tid);
