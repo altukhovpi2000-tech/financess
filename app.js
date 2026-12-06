@@ -979,9 +979,11 @@
       html+='<div class="entry"><div class="row">'
         +'<div style="min-width:0"><div class="entry-title">'+safe(r.category)+(r.note?' — '+safe(r.note):'')+'</div>'
         +'<div class="entry-meta">'+safe(humanDate(r.date))+' · '+label+'</div></div>'
-        +'<div class="row"><span class="amount">'+sign+money(r.amount)+'</span>'
+        +'<span class="amount">'+sign+money(r.amount)+'</span>'
+        +'</div>'
+        +'<div class="entry-actions">'
         +'<button class="btn-edit" type="button" data-edit="'+r.id+'" title="Редактировать">✎</button>'
-        +'<button class="btn-danger" type="button" data-del="'+r.id+'" title="Удалить">✕</button></div>'
+        +'<button class="btn-danger" type="button" data-del="'+r.id+'" title="Удалить">✕</button>'
         +'</div></div>';
     });
     el('entries').innerHTML=html;
