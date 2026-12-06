@@ -157,13 +157,26 @@ html[data-theme=dark] .dep-label-note{color:#6b7178}
 html[data-theme=dark] .empty{color:#9aa0a6}
 html[data-theme=dark] #message{color:#7fb08a}
   
-/* Нижнее меню */
-.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;
-  background:#fff;border-top:1px solid #e5e7e1;padding-bottom:env(safe-area-inset-bottom)}
-.bottom-nav button{flex:1;padding:10px 0 12px;border:0;background:none;
-  font-size:12px;font-weight:600;color:#686d66}
+/* Нижнее меню — плавающая капсула */
+.bottom-nav{
+  position:fixed;left:14px;right:14px;bottom:14px;z-index:50;
+  display:flex;
+  background:#fff;border:1px solid #e5e7e1;border-radius:22px;
+  padding:8px 6px;
+  padding-bottom:calc(8px + env(safe-area-inset-bottom));
+  box-shadow:0 6px 24px rgba(0,0,0,.18);
+}
+.bottom-nav button{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:6px 0 4px;border:0;background:none;cursor:pointer;
+  font-size:11px;font-weight:600;color:#686d66;border-radius:16px;
+}
+.bottom-nav button span.ic{font-size:22px;line-height:1}
 .bottom-nav button.active{color:#263c31}
-html[data-theme=dark] .bottom-nav{background:#1e2327;border-top-color:#2c3338}
+html[data-theme=dark] .bottom-nav{
+  background:#22282d;border-color:#3a4248;
+  box-shadow:0 6px 24px rgba(0,0,0,.5);
+}
 html[data-theme=dark] .bottom-nav button{color:#9aa0a6}
 html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
 
@@ -449,16 +462,16 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   <div id="actErr"></div>
 </form>
 
-<p class="version">версия 0.8.0 — GitHub Pages</p>
+<p class="version">версия 0.8.01 — GitHub Pages</p>
 
 <nav class="bottom-nav">
-  <button data-page="Home" class="active">🏠 Главная</button>
-  <button data-page="Ops">📋 Операции</button>
-  <button data-page="Reserves">🏦 Резервы</button>
-  <button data-page="Settings">⚙️ Настройки</button>
+  <button data-page="Home" class="active"><span class="ic">🏠</span><span>Главная</span></button>
+  <button data-page="Ops"><span class="ic">📋</span><span>Операции</span></button>
+  <button data-page="Reserves"><span class="ic">🏦</span><span>Резервы</span></button>
+  <button data-page="Settings"><span class="ic">⚙️</span><span>Настройки</span></button>
 </nav>
 
-<script src="app.js?v=0.7.99"></script>
+<script src="app.js?v=0.8.01"></script>
   
 </body>
 </html>
