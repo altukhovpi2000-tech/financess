@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.7.82';
+  var VERSION='0.7.92';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -156,6 +156,39 @@
     return s.slice(0,10);
   }
 
+    var PEND_KEY='my-pending-v1';
+  var pending=[];
+  var flushing=false;
+  try{pending=JSON.parse(localStorage.getItem(PEND_KEY)||'[]');}catch(e){pending=[];}
+  if(!Array.isArray(pending)){pending=[];}
+  function persistPending(){try{localStorage.setItem(PEND_KEY,JSON.stringify(pending));}catch(e){}}
+  function queuePending(payload){pending.push(payload);persistPending();}
+  function flushPending(){
+    if(flushing||!pending.length){return;}
+    if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
+    flushing=true;
+    var payload=pending[0];
+    fetch(ENDPOINT,{method:'POST',mode:'cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)})
+      .then(function(r){return r.json();})
+      .then(function(data){
+        flushing=false;
+        if(data&&data.ok){
+          pending.shift();persistPending();
+          el('message').textContent='Из очереди отправлено, осталось: '+pending.length+'.';
+          if(pending.length){setTimeout(flushPending,800);}
+        }else{
+          pending.shift();persistPending();
+          el('message').textContent='Из очереди: сервер отклонил запись ('+((data&&data.error)||'причина неизвестна')+') — она удалена из очереди.';
+        }
+      })
+      .catch(function(){
+        flushing=false;
+        el('message').textContent='В очереди записей: '+pending.length+'. Связи пока нет — повторю позже.';
+      });
+  }
+  window.addEventListener('online',flushPending);
+  flushPending();
+
   function postToSheet(payload,onOk,onFail){
     if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
     var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
@@ -165,12 +198,16 @@
       .then(function(r){return r.json();})
       .then(function(data){
         if(tid)clearTimeout(tid);
-        if(data&&data.ok){if(onOk)onOk();}
+        if(data&&data.ok){
+          if(onOk)onOk();
+          if(pending.length){setTimeout(flushPending,800);}
+        }
         else if(onFail)onFail('сервер отклонил: '+((data&&data.error)||'причина неизвестна'));
       })
       .catch(function(){
         if(tid)clearTimeout(tid);
-        if(onFail)onFail('нет связи с таблицей (интернет или сервер не отвечает)');
+        queuePending(payload);
+        if(onFail)onFail('нет связи с таблицей — запись в очереди, уйдёт автоматически');
       });
   }
   
