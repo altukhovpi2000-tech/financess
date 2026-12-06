@@ -73,7 +73,10 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
 /* Колокольчик */
 .bell-wrap{position:relative}
 .bell-dot{position:absolute;top:4px;right:4px;width:10px;height:10px;background:#d33;border-radius:50%;display:none;border:2px solid #f5f5f2}
-#bellPanel{display:none;background:#fff;border:1px solid #e5e7e1;border-radius:16px;padding:12px 16px;margin-bottom:16px}
+#bellPanel{display:none;position:fixed;top:66px;right:14px;left:auto;
+  width:min(340px,calc(100% - 28px));max-height:70vh;overflow-y:auto;
+  background:#fff;border:1px solid #e5e7e1;border-radius:16px;
+  padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:60}
 .bell-item{padding:8px 0;border-top:1px solid #eceee9;font-size:14px;cursor:pointer}
 .alert-line{min-height:0;color:#9d3027;font-size:13px;margin:0 0 14px}
 /* Вклады */
@@ -315,6 +318,23 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
 </section>
 
 <section class="panel">
+  <strong style="display:block;margin-bottom:6px">Регулярные траты</strong>
+  <p class="muted" style="margin:0 0 10px">Подписки и платежи, которые списываются каждый месяц. Ближайшие показывает колокольчик.</p>
+  <form id="regForm">
+    <label for="regName">Название</label>
+    <input id="regName" type="text" maxlength="60" placeholder="Например, Яндекс Плюс" required>
+    <label for="regAmount">Сумма, ₽</label>
+    <input id="regAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="Например, 399" required>
+    <label for="regDay">День списания (1–31)</label>
+    <input id="regDay" type="number" min="1" max="31" step="1" inputmode="numeric" placeholder="Например, 15" required>
+    <label for="regCategory">Категория</label>
+    <select id="regCategory"></select>
+    <button class="btn-primary" type="submit">Добавить в регулярные</button>
+  </form>
+  <div id="regList" style="margin-top:10px"></div>
+</section>
+  
+<section class="panel">
   <strong style="display:block;margin-bottom:6px">Данные и резервные копии</strong>
   <p class="muted" style="margin:0 0 10px">Экспорт в CSV, полная копия всех данных и восстановление из файла.</p>
   <div class="actions">
@@ -469,7 +489,7 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   <div id="actErr"></div>
 </form>
 
-<p class="version">версия 0.8.02 — GitHub Pages</p>
+<p class="version">версия 0.8.12 — GitHub Pages</p>
 
 <nav class="bottom-nav">
   <button data-page="Home" class="active"><span class="ic">🏠</span><span>Главная</span></button>
@@ -478,7 +498,7 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   <button data-page="Settings"><span class="ic">⚙️</span><span>Настройки</span></button>
 </nav>
 
-<script src="app.js?v=0.8.02"></script>
+<script src="app.js?v=0.8.12"></script>
   
 </body>
 </html>
