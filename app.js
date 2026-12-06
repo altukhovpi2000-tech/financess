@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.7.6';
+  var VERSION='0.7.7';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -1262,6 +1262,23 @@
 
   el('notesField').addEventListener('input',onNoteInput);
 
+  // ---------- Тема ----------
+  var THEME_KEY='my-theme-v1';
+  function applyTheme(t){
+    document.documentElement.setAttribute('data-theme',t);
+    var btn=el('themeBtn');
+    if(btn){btn.textContent=(t==='dark')?'☾':'☀';}
+    var meta=document.querySelector('meta[name="theme-color"]');
+    if(meta){meta.setAttribute('content',(t==='dark')?'#14171a':'#f5f5f2');}
+    try{localStorage.setItem(THEME_KEY,t);}catch(e){}
+  }
+  var savedTheme='light';
+  try{savedTheme=localStorage.getItem(THEME_KEY)||'light';}catch(e){}
+  applyTheme(savedTheme);
+  el('themeBtn').addEventListener('click',function(){
+    applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+  });
+  
   // ---------- Старт ----------
   fillFilterCategories();
   render();
