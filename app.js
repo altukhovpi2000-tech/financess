@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.7.96';
+  var VERSION='0.7.97';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -173,23 +173,36 @@
     }
     return parts.join('&');
   }
+  var jsonpSeq=0;
   function requestSheet(payload,onOk,onReject,onNetFail){
     if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
-    var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
-    var tid=ctl?setTimeout(function(){ctl.abort();},15000):null;
-    fetch(ENDPOINT+'?'+buildQuery(payload),{method:'GET',mode:'cors'})
-      .then(function(r){return r.text();})
-      .then(function(txt){
-        if(tid)clearTimeout(tid);
-        var data=null;
-        try{data=JSON.parse(txt);}catch(e){data=null;}
-        if(data&&data.ok){if(onOk)onOk();}
-        else if(onReject)onReject(data?('сервер отклонил: '+(data.error||'причина неизвестна')):'сервер ответил нечитаемо — проверь деплой Код.gs');
-      })
-      .catch(function(){
-        if(tid)clearTimeout(tid);
-        if(onNetFail)onNetFail('нет связи с таблицей (интернет или сервер не отвечает)');
-      });
+    var cbName='__cb'+(++jsonpSeq)+'_'+Date.now();
+    var s=document.createElement('script');
+    var done=false;
+    function cleanup(){
+      if(s.parentNode)s.parentNode.removeChild(s);
+      try{delete window[cbName];}catch(e){window[cbName]=undefined;}
+    }
+    var timer=setTimeout(function(){
+      if(done)return;done=true;
+      cleanup();
+      if(onNetFail)onNetFail('нет связи с таблицей (интернет или сервер не отвечает)');
+    },15000);
+    window[cbName]=function(data){
+      if(done)return;done=true;
+      clearTimeout(timer);
+      cleanup();
+      if(data&&data.ok){if(onOk)onOk();}
+      else if(onReject)onReject('сервер отклонил: '+((data&&data.error)||'причина неизвестна'));
+    };
+    s.onerror=function(){
+      if(done)return;done=true;
+      clearTimeout(timer);
+      cleanup();
+      if(onNetFail)onNetFail('нет связи с таблицей (интернет или сервер не отвечает)');
+    };
+    s.src=ENDPOINT+'?'+buildQuery(payload)+'&callback='+cbName;
+    (document.head||document.documentElement).appendChild(s);
   }
   function flushPending(){
     if(flushing||!pending.length){return;}
