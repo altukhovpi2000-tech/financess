@@ -1292,7 +1292,7 @@
     applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
   });
 
-  el('reloadBtn').addEventListener('click',function(){location.reload();});
+    el('titleH1').addEventListener('click',function(){location.reload();});
   
   // ---------- Старт ----------
   fillFilterCategories();
