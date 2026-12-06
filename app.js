@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.7.71';
+  var VERSION='0.7.81';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -1057,7 +1057,9 @@
       var idx=-1;
       for(var i=0;i<records.length;i++){if(Number(records[i].id)===id){idx=i;break;}}
       if(idx<0){return;}
-      sendDelete(records[idx]);
+      var rr=records[idx];
+      if(!confirm('Удалить запись «'+rr.category+' — '+money(rr.amount)+'» от '+humanDate(rr.date)+'? Из таблицы тоже удалится.')){return;}
+      sendDelete(rr);
       records.splice(idx,1);
       persist();
       render();
