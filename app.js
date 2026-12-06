@@ -242,7 +242,7 @@
   }
   
   function sendToSheet(r){
-    postToSheet({token:SECRET,id:r.id,date:r.date,kind:kindWord(r.kind),category:r.category,amount:r.amount,note:r.note||''},
+    postToSheet({token:SECRET,action:'add',id:r.id,date:r.date,kind:kindWord(r.kind),category:r.category,amount:r.amount,note:r.note||''},
       function(){el('message').textContent='Запись сохранена и отправлена в Google Таблицу.';},
       function(t){el('message').textContent='Сохранено на устройстве, но в таблицу не ушло: '+t;});
   }
