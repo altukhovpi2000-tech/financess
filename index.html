@@ -97,6 +97,67 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
 .dep-modal-info{color:#545a52;font-size:13px;background:#f4f5f1;border-radius:10px;padding:10px 12px;margin-bottom:4px}
 #actErr{min-height:18px;color:#9d3027;font-size:13px;margin-top:8px}
 .dep-label-note{font-size:11px;color:#8a8f86;font-weight:400}
+
+/* ---------- Тёмная тема ---------- */
+html[data-theme=dark] body{background:#14171a;color:#e6e4df}
+html[data-theme=dark] h1,html[data-theme=dark] strong{color:#f2f0ec}
+html[data-theme=dark] .sub,html[data-theme=dark] .muted,
+html[data-theme=dark] .entry-meta,html[data-theme=dark] .date-human,
+html[data-theme=dark] .version{color:#9aa0a6}
+html[data-theme=dark] .panel{background:#1e2327;border-color:#2c3338}
+html[data-theme=dark] .stat-card{background:#1a1f23}
+html[data-theme=dark] .stat-label{color:#9aa0a6}
+html[data-theme=dark] .stat-value{color:#f2f0ec}
+html[data-theme=dark] .stat-card.bal-red{background:#3a201d}
+html[data-theme=dark] .stat-card.bal-red .stat-value{color:#e08f85}
+html[data-theme=dark] .stat-card.bal-crimson{background:#3a1d2a}
+html[data-theme=dark] .stat-card.bal-crimson .stat-value{color:#e08fa8}
+html[data-theme=dark] .stat-card.bal-yellow{background:#332b18}
+html[data-theme=dark] .stat-card.bal-yellow .stat-value{color:#e0c26a}
+html[data-theme=dark] .stat-card.bal-green{background:#1f2e1f}
+html[data-theme=dark] .stat-card.bal-green .stat-value{color:#9fd89b}
+html[data-theme=dark] .stat-card.bal-gold{background:#332a14}
+html[data-theme=dark] .stat-card.bal-gold .stat-value{color:#d8b45a}
+html[data-theme=dark] input,html[data-theme=dark] select,
+html[data-theme=dark] textarea{background:#16191c;border-color:#3a4248;color:#e6e4df}
+html[data-theme=dark] input::placeholder,html[data-theme=dark] textarea::placeholder{color:#6b7178}
+html[data-theme=dark] input:focus,html[data-theme=dark] select:focus,html[data-theme=dark] textarea:focus{border-color:#5a7a66}
+html[data-theme=dark] .btn-primary{background:#3a5140;color:#eaf4ec}
+html[data-theme=dark] .btn-secondary{background:#2c3338;color:#c9cdd1}
+html[data-theme=dark] .btn-danger{background:#3a201d;color:#e08f85}
+html[data-theme=dark] .btn-edit{background:#22304a;color:#9db8e8}
+html[data-theme=dark] .btn-icon{background:transparent;color:#c9cdd1}
+html[data-theme=dark] .btn-mini{background:#1e2327;border-color:#3a4248;color:#c9cdd1}
+html[data-theme=dark] .kind-btn,html[data-theme=dark] .cat-btn{background:#2c3338;border-color:#3a4248;color:#c9cdd1}
+html[data-theme=dark] .kind-btn.active,html[data-theme=dark] .cat-btn.active{background:#3a5140;border-color:#4a6a52;color:#eaf4ec}
+html[data-theme=dark] .tab-btn{background:#2c3338;border-color:#3a4248;color:#c9cdd1}
+html[data-theme=dark] .tab-btn.active{background:#3a5140;border-color:#4a6a52;color:#eaf4ec}
+html[data-theme=dark] .entry,html[data-theme=dark] .day-head,
+html[data-theme=dark] .cal-row,html[data-theme=dark] .bell-item,
+html[data-theme=dark] .dep-hist{border-color:#2c3338}
+html[data-theme=dark] .entry-title,html[data-theme=dark] .day-date,
+html[data-theme=dark] .dep-group-title{color:#f2f0ec}
+html[data-theme=dark] .day-pill.p-red{background:#3a201d;color:#e08f85}
+html[data-theme=dark] .day-pill.p-yellow{background:#332b18;color:#e0c26a}
+html[data-theme=dark] .day-pill.p-green{background:#1f2e1f;color:#9fd89b}
+html[data-theme=dark] #bellPanel{background:#1e2327;border-color:#2c3338}
+html[data-theme=dark] .bell-dot{border-color:#14171a}
+html[data-theme=dark] .alert-line{color:#e08f85}
+html[data-theme=dark] .dep-card{background:#1a1f23;border-color:#2c3338}
+html[data-theme=dark] .dep-closed{background:#16191c}
+html[data-theme=dark] .dep-progress{background:#2c3338}
+html[data-theme=dark] .dep-progress-fill{background:#5a8a6a}
+html[data-theme=dark] .cal-overdue{color:#e08f85}
+html[data-theme=dark] .dep-hist-row{color:#9aa0a6}
+html[data-theme=dark] .quick{background:#1a1f23}
+html[data-theme=dark] #depModal{background:#1e2327;border-color:#3a5140}
+html[data-theme=dark] .dep-modal-info{background:#1a1f23;color:#9aa0a6}
+html[data-theme=dark] #actErr{color:#e08f85}
+html[data-theme=dark] .dep-label-note{color:#6b7178}
+html[data-theme=dark] .empty{color:#9aa0a6}
+html[data-theme=dark] #message{color:#7fb08a}
+
+  
 </style>
 </head>
 <body>
@@ -106,6 +167,7 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
     <span class="bell-wrap">
       <button class="btn-icon" type="button" id="bell" title="Напоминания" aria-label="Напоминания">🔔<span class="bell-dot" id="bellDot"></span></button>
     </span>
+    <button class="btn-icon" type="button" id="themeBtn" title="Переключить тему" aria-label="Переключить тему">☀</button>
     <button class="btn-icon" type="button" id="sync" title="Загрузить из таблицы" aria-label="Загрузить из таблицы">🔄</button>
   </span>
 </div>
@@ -376,8 +438,8 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
   <div id="actErr"></div>
 </form>
 
-<p class="version">версия 0.7.6 — GitHub Pages</p>
+<p class="version">версия 0.7.7 — GitHub Pages</p>
 
-<script src="app.js?v=0.7.6"></script>
+<script src="app.js?v=0.7.7"></script>
 </body>
 </html>
