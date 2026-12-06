@@ -9,7 +9,7 @@
 <style>
 :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#20231f;background:#f5f5f2}
 *{box-sizing:border-box}
-body{margin:0;padding:16px 14px 40px;max-width:720px;margin-inline:auto;overflow-x:hidden}
+body{margin:0;padding:16px 14px 88px;max-width:720px;margin-inline:auto;overflow-x:hidden}
 h1{font-size:24px;margin:8px 0 4px}
 .sub{color:#686d66;margin:0 0 14px;font-size:14px}
 .panel{background:#fff;border:1px solid #e5e7e1;border-radius:16px;padding:18px;margin-bottom:16px;overflow:hidden}
@@ -156,8 +156,17 @@ html[data-theme=dark] #actErr{color:#e08f85}
 html[data-theme=dark] .dep-label-note{color:#6b7178}
 html[data-theme=dark] .empty{color:#9aa0a6}
 html[data-theme=dark] #message{color:#7fb08a}
-
   
+/* Нижнее меню */
+.bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:50;display:flex;
+  background:#fff;border-top:1px solid #e5e7e1;padding-bottom:env(safe-area-inset-bottom)}
+.bottom-nav button{flex:1;padding:10px 0 12px;border:0;background:none;
+  font-size:12px;font-weight:600;color:#686d66}
+.bottom-nav button.active{color:#263c31}
+html[data-theme=dark] .bottom-nav{background:#1e2327;border-top-color:#2c3338}
+html[data-theme=dark] .bottom-nav button{color:#9aa0a6}
+html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
+
 </style>
 </head>
 <body>
