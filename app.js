@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.7.81';
+  var VERSION='0.7.82';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -156,24 +156,41 @@
     return s.slice(0,10);
   }
 
-  function sendToSheet(r){
+  function postToSheet(payload,onOk,onFail){
     if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
-    var payload={token:SECRET,id:r.id,date:r.date,kind:kindWord(r.kind),category:r.category,amount:r.amount,note:r.note||''};
-    fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)})
-      .then(function(){el('message').textContent='Запись сохранена и отправлена в Google Таблицу.';})
-      .catch(function(){el('message').textContent='Сохранено на устройстве, но в таблицу не ушло — проверь интернет.';});
+    var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+    var tid=ctl?setTimeout(function(){ctl.abort();},15000):null;
+    fetch(ENDPOINT,{method:'POST',mode:'cors',headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify(payload),signal:ctl?ctl.signal:undefined})
+      .then(function(r){return r.json();})
+      .then(function(data){
+        if(tid)clearTimeout(tid);
+        if(data&&data.ok){if(onOk)onOk();}
+        else if(onFail)onFail('сервер отклонил: '+((data&&data.error)||'причина неизвестна'));
+      })
+      .catch(function(){
+        if(tid)clearTimeout(tid);
+        if(onFail)onFail('нет связи с таблицей (интернет или сервер не отвечает)');
+      });
+  }
+  
+  function sendToSheet(r){
+    postToSheet({token:SECRET,id:r.id,date:r.date,kind:kindWord(r.kind),category:r.category,amount:r.amount,note:r.note||''},
+      function(){el('message').textContent='Запись сохранена и отправлена в Google Таблицу.';},
+      function(t){el('message').textContent='Сохранено на устройстве, но в таблицу не ушло: '+t;});
   }
 
+
   function sendDelete(r){
-    if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
-    var payload={token:SECRET,action:'delete',id:r.id,date:r.date,kind:kindWord(r.kind),category:r.category,amount:r.amount};
-    fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)}).catch(function(){});
+    postToSheet({token:SECRET,action:'delete',id:r.id,date:r.date,kind:kindWord(r.kind),category:r.category,amount:r.amount},
+      null,
+      function(t){el('message').textContent='Удалено на устройстве, но из таблицы не удалилось: '+t;});
   }
 
   function sendUpdate(r){
-    if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
-    var payload={token:SECRET,action:'update',id:r.id,date:r.date,kind:kindWord(r.kind),category:r.category,amount:r.amount,note:r.note||''};
-    fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)}).catch(function(){});
+    postToSheet({token:SECRET,action:'update',id:r.id,date:r.date,kind:kindWord(r.kind),category:r.category,amount:r.amount,note:r.note||''},
+      null,
+      function(t){el('message').textContent='Изменения сохранены локально, но в таблицу не ушли: '+t;});
   }
 
   function addJournalRecord(kind,category,amount,date,note){
@@ -196,12 +213,11 @@
   }
 
   function noteSend(t){
-    if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
-    var payload={token:SECRET,action:'saveNote',note:t};
-    fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)})
-      .then(function(){el('noteStatus').textContent='Заметка сохранена в таблицу.';})
-      .catch(function(){el('noteStatus').textContent='Заметка сохранена на устройстве, но в таблицу не ушла — проверь интернет.';});
+    postToSheet({token:SECRET,action:'saveNote',note:t},
+      function(){el('noteStatus').textContent='Заметка сохранена в таблицу.';},
+      function(t2){el('noteStatus').textContent='Заметка сохранена на устройстве, но в таблицу не ушла — '+t2;});
   }
+
 
   function onNoteInput(){
     var t=noteText();
@@ -232,13 +248,14 @@
   }
 
   function sendDeposit(dep,action){
-    if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
-    var payload={token:SECRET,action:action||'depUpdate',id:dep.id,name:dep.name,openDate:dep.openDate,
+    postToSheet({token:SECRET,action:action||'depUpdate',id:dep.id,name:dep.name,openDate:dep.openDate,
       closeDate:dep.closeDate,principal:dep.principal,rate:dep.rate,withdrawnInterest:dep.withdrawnInterest||0,
       carriedInterest:dep.carriedInterest||0,
-      status:dep.status,history:dep.history||[],lastUpdated:dep.lastUpdated||new Date().toISOString()};
-    fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)}).catch(function(){});
+      status:dep.status,history:dep.history||[],lastUpdated:dep.lastUpdated||new Date().toISOString()},
+      null,
+      function(t){el('message').textContent='Вклад не сохранился в таблицу: '+t;});
   }
+
 
   function findDep(id){
     for(var i=0;i<deposits.length;i++){if(Number(deposits[i].id)===Number(id))return deposits[i];}
@@ -374,8 +391,7 @@
 
     renderInvCard();
     renderBell();
-    el('depositsSum').textContent=money(depSum);
-    el('invSum').textContent=money(invBalance());
+    el('resTotal').textContent=money(depSum+savingsTotalAllTime()+invBalance());
   }
 
   // ---------- Вклады: модалка действий ----------
@@ -683,11 +699,9 @@
     var at=d+'T'+new Date().toTimeString().slice(0,8);
     investments.push({id:newId(),balance:bal,at:at});
     persistInv();
-    if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){/* локально */}
-    else{
-      var payload={token:SECRET,action:'invAdd',id:investments[investments.length-1].id,currentBalance:bal,lastUpdated:at};
-      fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)}).catch(function(){});
-    }
+    postToSheet({token:SECRET,action:'invAdd',id:investments[investments.length-1].id,currentBalance:bal,lastUpdated:at},
+      null,
+      function(t){el('message').textContent='Баланс обновлён локально, но в таблицу не ушёл: '+t;});
     if(topUp>0)addJournalRecord('reserve','Инвестиции',topUp,d,'Пополнение инвестиционного счёта');
     if(out>0)addJournalRecord('income','Инвестиции',out,d,'Вывод с инвестиционного счёта');
     el('invPanel').style.display='none';
@@ -758,10 +772,9 @@
       if(!confirm('Удалить закрытый вклад «'+dEl.name+'» из истории? Карточка исчезнет, записи журнала останутся.')){return;}
       deposits=deposits.filter(function(z){return Number(z.id)!==delId;});
       persistDep();
-      if(ENDPOINT&&ENDPOINT.indexOf('http')===0){
-        var payload={token:SECRET,action:'depDelete',id:delId};
-        fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)}).catch(function(){});
-      }
+      postToSheet({token:SECRET,action:'depDelete',id:delId},
+        null,
+        function(t){el('message').textContent='Вклад удалён локально, но из таблицы не удалился: '+t;});
       renderReserves();
       el('message').textContent='Вклад удалён из истории.';
       return;
@@ -931,10 +944,6 @@
     el('savings').textContent=money(savingPart);
     var balance=income-spent-reserveSum;
     el('balance').textContent=money(balance);
-
-    var depActive=deposits.filter(function(d){return d.status==='active';});
-    el('depositsSum').textContent=money(depActive.reduce(function(a,d){return a+depCurrent(d);},0));
-    el('invSum').textContent=money(invBalance());
 
     var card=el('balance').closest('.stat-card');
     card.classList.remove('bal-red','bal-yellow','bal-green','bal-gold','bal-crimson');
@@ -1182,8 +1191,7 @@
           investments=data.investments;
           persistInv();
           var last=investments.slice().sort(function(a,b){return String(a.at).localeCompare(String(b.at));}).pop();
-          var payload={token:SECRET,action:'invAdd',id:Number(last.id)||newId(),currentBalance:Number(last.balance)||0,lastUpdated:last.at};
-          fetch(ENDPOINT,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify(payload)}).catch(function(){});
+            postToSheet({token:SECRET,action:'invAdd',id:Number(last.id)||newId(),currentBalance:Number(last.balance)||0,lastUpdated:last.at});
         }
         render();
         renderReserves();
@@ -1283,6 +1291,8 @@
   el('themeBtn').addEventListener('click',function(){
     applyTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
   });
+
+  el('reloadBtn').addEventListener('click',function(){location.reload();});
   
   // ---------- Старт ----------
   fillFilterCategories();
