@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.8.02';
+  var VERSION='0.8.12';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -785,6 +785,71 @@
       .reduce(function(a,r){return a+r.amount;},0);
   }
 
+  // ---------- Регулярные траты ----------
+  var REG_KEY='my-regular-v1';
+  var regulars=[];
+  try{regulars=JSON.parse(localStorage.getItem(REG_KEY)||'[]');}catch(e){regulars=[];}
+  if(!Array.isArray(regulars)){regulars=[];}
+
+  function persistRegulars(){
+    try{localStorage.setItem(REG_KEY,JSON.stringify(regulars));}catch(e){}
+  }
+
+  function nextDebitDate(day){
+    var y=today.getFullYear(),m=today.getMonth();
+    var d=Math.min(day,new Date(y,m+1,0).getDate());
+    var cand=new Date(y,m,d);
+    if(cand<new Date(y,m,today.getDate())){
+      m+=1;if(m>11){m=0;y++;}
+      d=Math.min(day,new Date(y,m+1,0).getDate());
+      cand=new Date(y,m,d);
+    }
+    return localDate(cand);
+  }
+
+  function renderRegulars(){
+    var html='';
+    regulars.forEach(function(r){
+      html+='<div class="reg-row"><div style="min-width:0"><div class="entry-title">'+safe(r.name)+'</div>'
+        +'<div class="entry-meta">'+money(r.amount)+' · '+r.day+'-е число · '+safe(r.category)+'</div></div>'
+        +'<button class="btn-danger" type="button" data-regdel="'+r.id+'" title="Удалить">✕</button></div>';
+    });
+    el('regList').innerHTML=html||'<div class="empty">Список пуст — добавь первую регулярную трату.</div>';
+  }
+
+  el('regCategory').innerHTML=CATS_EXPENSE.map(function(c){return '<option>'+safe(c)+'</option>';}).join('');
+
+  el('regForm').addEventListener('submit',function(e){
+    e.preventDefault();
+    var name=el('regName').value.trim();
+    var amount=Number(el('regAmount').value);
+    var day=Math.floor(Number(el('regDay').value));
+    var cat=el('regCategory').value;
+    if(!name){el('message').textContent='Укажи название.';return;}
+    if(!isFinite(amount)||amount<=0){el('message').textContent='Введи сумму больше нуля.';return;}
+    if(!isFinite(day)||day<1||day>31){el('message').textContent='День списания — от 1 до 31.';return;}
+    regulars.push({id:newId(),name:name,amount:amount,day:day,category:cat});
+    persistRegulars();
+    renderRegulars();
+    renderBell();
+    el('regName').value='';el('regAmount').value='';el('regDay').value='';
+    el('message').textContent='Добавлено в регулярные траты.';
+  });
+
+  el('regList').addEventListener('click',function(e){
+    var b=e.target.closest('[data-regdel]');
+    if(!b)return;
+    var id=Number(b.getAttribute('data-regdel'));
+    var r=null;
+    for(var i=0;i<regulars.length;i++){if(Number(regulars[i].id)===id){r=regulars[i];break;}}
+    if(!r)return;
+    if(!confirm('Удалить «'+r.name+'» из регулярных трат?'))return;
+    regulars=regulars.filter(function(z){return Number(z.id)!==id;});
+    persistRegulars();
+    renderRegulars();
+    renderBell();
+  });
+  
   // ---------- Колокольчик ----------
   function overdueDeposits(){
     var t=localDate(today);
@@ -793,7 +858,8 @@
 
   function renderBell(){
     var od=overdueDeposits();
-    el('bellDot').style.display=od.length?'block':'none';
+    var soon=regulars.filter(function(r){return daysBetween(today,parseYMD(nextDebitDate(r.day)))<=1;});
+    el('bellDot').style.display=(od.length||soon.length)?'block':'none';
     var t=localDate(today);
     var alertLine='';
     od.forEach(function(d){
@@ -802,10 +868,23 @@
     });
     el('depositAlert').textContent=alertLine;
     var html='';
-    od.forEach(function(d){
-      html+='<div class="bell-item" data-bell="'+d.id+'">Вклад «'+safe(d.name)+'» — срок истёк '+safe(humanDate(d.closeDate))+'</div>';
-    });
-    el('bellList').innerHTML=html||'<div class="muted">Все вклады в порядке — просроченных нет.</div>';
+    if(od.length){
+      html+='<div class="dep-group-title" style="margin-top:0">Вклады</div>';
+      od.forEach(function(d){
+        html+='<div class="bell-item" data-bell="'+d.id+'">Вклад «'+safe(d.name)+'» — срок истёк '+safe(humanDate(d.closeDate))+'</div>';
+      });
+    }
+    if(regulars.length){
+      var regs=regulars.slice().sort(function(a,b){return nextDebitDate(a.day).localeCompare(nextDebitDate(b.day));}).slice(0,6);
+      html+='<div class="dep-group-title"'+(od.length?' style="margin-top:12px"':'')+'>Регулярные траты — ближайшие</div>';
+      regs.forEach(function(r){
+        var nd=nextDebitDate(r.day);
+        var left=daysBetween(today,parseYMD(nd));
+        var when=left<=0?'сегодня':(left===1?'завтра':'через '+left+' дн.');
+        html+='<div class="bell-item" style="cursor:default">'+safe(r.name)+' · '+money(r.amount)+' — '+when+' ('+safe(humanDate(nd))+')</div>';
+      });
+    }
+    el('bellList').innerHTML=html||'<div class="muted">Все вклады в порядке, списаний скоро нет.</div>';
   }
 
   el('bell').addEventListener('click',function(){
@@ -817,6 +896,13 @@
     if(e.target.closest('[data-bell]')){
       el('bellPanel').style.display='none';
       showTab('reserves');
+    }
+  });
+
+    document.addEventListener('click',function(e){
+    var p=el('bellPanel');
+    if(p.style.display==='block'&&!e.target.closest('#bellPanel')&&!e.target.closest('#bell')){
+      p.style.display='none';
     }
   });
 
