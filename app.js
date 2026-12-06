@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.7.7';
+  var VERSION='0.7.71';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -299,7 +299,6 @@
     el('resInvestments').textContent=money(invBalance());
     el('resSavings').textContent=money(savingsTotalAllTime());
     var toClose=active.reduce(function(a,d){return a+(Number(d.principal)||0)+depAccruedTo(d,d.closeDate)+(Number(d.carriedInterest)||0)-(Number(d.withdrawnInterest)||0);},0);
-    el('resCloseLine').textContent=active.length?('К закрытию всех вкладов: '+money(toClose)+' (без учёта НДФЛ)'):'Активных вкладов пока нет.';
 
     // Календарь закрытий
     var cal='';
@@ -317,7 +316,11 @@
       var grp=closedCard?'closed':'active';
       if(grp!==groupSeen){
         groupSeen=grp;
-        html+='<div class="dep-group-title">'+(grp==='active'?'Активные':'Закрытые')+' — '+(grp==='active'?active.length:closed.length)+'</div>';
+        if(grp==='active'){
+          html+='<div class="dep-group-title">Активные — '+active.length+' · К закрытию: '+money(toClose)+' (без НДФЛ)</div>';
+        }else{
+          html+='<div class="dep-group-title">Закрытые — '+closed.length+'</div>';
+        }
       }
       var cls='dep-card'+(closedCard?' dep-closed':'');
       var inner='';
