@@ -1308,6 +1308,33 @@ document.querySelectorAll('.bottom-nav button').forEach(function(b){
   b.addEventListener('click',function(){ showTab(b.dataset.page); });
 });
 
+    // ---------- Свайпы между страницами ----------
+  var PAGE_ORDER=['Home','Ops','Reserves','Settings'];
+  var touchX=null,touchY=null,touchOk=false;
+  document.addEventListener('touchstart',function(e){
+    var t=e.target;
+    // не мешаем вводу в полях и выделению текста
+    touchOk=!(t.closest&&(t.closest('input,textarea,select')||t.closest('.entry,.dep-card,.cal-row,.bell-item')));
+    touchX=e.touches[0].clientX;
+    touchY=e.touches[0].clientY;
+  },{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(touchX===null||!touchOk){touchX=null;return;}
+    var dx=e.changedTouches[0].clientX-touchX;
+    var dy=e.changedTouches[0].clientY-touchY;
+    touchX=null;
+    if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*2){return;}
+    var i=PAGE_ORDER.indexOf(currentPage());
+    if(i<0){return;}
+    var next=PAGE_ORDER[(i+(dx<0?1:-1)+PAGE_ORDER.length)%PAGE_ORDER.length];
+    showTab(next);
+  },{passive:true});
+  function currentPage(){
+    var found='Home';
+    PAGE_ORDER.forEach(function(p){if(el('page'+p).style.display==='block'){found=p;}});
+    return found;
+  }
+
   // ---------- Синхронизация месяца (Главная ↔ Операции) ----------
   el('month').addEventListener('change',function(){ el('opsMonth').value=this.value; });
   el('opsMonth').addEventListener('change',function(){
