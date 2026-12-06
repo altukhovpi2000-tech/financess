@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.7.99';
+  var VERSION='0.8.0';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -68,6 +68,8 @@
 
   el('date').value=localDate(today);
   el('month').value=localDate(today).slice(0,7);
+  el('opsMonth').value=el('month').value;
+
 
   function syncDateHuman(){
     el('dateHuman').textContent=el('date').value?humanDate(el('date').value):'';
@@ -265,6 +267,7 @@
     records.push(rec);
     persist();
     el('month').value=rec.date.slice(0,7);
+    el('opsMonth').value=rec.date.slice(0,7);
     render();
     sendToSheet(rec);
     return rec;
@@ -1187,6 +1190,7 @@
     records[idx].note=el('editNote').value.trim();
     persist();
     el('month').value=records[idx].date.slice(0,7);
+    el('opsMonth').value=records[idx].date.slice(0,7);
     render();
     sendUpdate(records[idx]);
     closeEdit();
@@ -1289,17 +1293,28 @@
   }
 
   // ---------- Страницы ----------
-  function showTab(t){
-    el('pageFinance').style.display=t==='finance'?'block':'none';
-    el('pageReserves').style.display=t==='reserves'?'block':'none';
-    el('tabFinance').classList.toggle('active',t==='finance');
-    el('tabReserves').classList.toggle('active',t==='reserves');
-    if(t==='reserves')renderReserves();
-  }
+function showTab(t){
+  var map={finance:'Home',reserves:'Reserves',home:'Home',ops:'Ops',settings:'Settings'};
+  var name=map[t]||t;
+  ['Home','Ops','Reserves','Settings'].forEach(function(p){
+    el('page'+p).style.display=(p===name)?'block':'none';
+  });
+  document.querySelectorAll('.bottom-nav button').forEach(function(b){
+    b.classList.toggle('active',b.dataset.page===name);
+  });
+  if(name==='Reserves')renderReserves();
+}
+document.querySelectorAll('.bottom-nav button').forEach(function(b){
+  b.addEventListener('click',function(){ showTab(b.dataset.page); });
+});
 
-  el('tabFinance').addEventListener('click',function(){showTab('finance');});
-  el('tabReserves').addEventListener('click',function(){showTab('reserves');});
-
+  // ---------- Синхронизация месяца (Главная ↔ Операции) ----------
+  el('month').addEventListener('change',function(){ el('opsMonth').value=this.value; });
+  el('opsMonth').addEventListener('change',function(){
+    el('month').value=this.value;
+    el('month').dispatchEvent(new Event('change'));
+  });
+  
   // ---------- Синхронизация ----------
   function loadFromSheet(silent){
     if(!ENDPOINT||ENDPOINT.indexOf('http')!==0){return;}
