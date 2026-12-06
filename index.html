@@ -162,7 +162,7 @@ html[data-theme=dark] #message{color:#7fb08a}
 </head>
 <body>
 <div class="row" style="margin-top:8px">
-  <h1 style="margin:0">Мои финансы</h1>
+  <h1 id="titleH1" style="cursor:pointer" title="Нажми, чтобы обновить страницу">Мои финансы</h1>
   <span style="display:flex;align-items:center;gap:2px;flex-shrink:0">
     <span class="bell-wrap">
       <button class="btn-icon" type="button" id="bell" title="Напоминания" aria-label="Напоминания">🔔<span class="bell-dot" id="bellDot"></span></button>
@@ -190,8 +190,6 @@ html[data-theme=dark] #message{color:#7fb08a}
     <div class="stat-card"><span class="stat-label">Расходы</span><span class="stat-value" id="spent">0 ₽</span></div>
     <div class="stat-card"><span class="stat-label">Финансовая подушка</span><span class="stat-value" id="savings">0 ₽</span></div>
     <div class="stat-card"><span class="stat-label">Остаток</span><span class="stat-value" id="balance">0 ₽</span></div>
-    <div class="stat-card"><span class="stat-label">Вклады (сейчас)</span><span class="stat-value" id="depositsSum">0 ₽</span></div>
-    <div class="stat-card"><span class="stat-label">Инвестиции</span><span class="stat-value" id="invSum">0 ₽</span></div>
   </div>
   <p class="muted" id="categoryTotals" style="margin:14px 0 0"></p>
 </section>
@@ -347,6 +345,14 @@ html[data-theme=dark] #message{color:#7fb08a}
 </section>
 
 <section class="panel">
+  <strong>Общий резерв</strong>
+  <div class="row" style="margin-top:8px">
+    <span class="stat-label">Вклады + подушка + инвестиции</span>
+    <span class="amount" style="font-size:20px" id="resTotal">0 ₽</span>
+  </div>
+</section>
+
+<section class="panel">
   <div class="row">
     <strong>Инвестиции</strong>
     <button class="btn-mini" type="button" id="invUpdateBtn" style="font-size:14px;padding:9px 14px">Обновить баланс</button>
@@ -437,8 +443,8 @@ html[data-theme=dark] #message{color:#7fb08a}
   <div id="actErr"></div>
 </form>
 
-<p class="version">версия 0.7.81 — GitHub Pages</p>
+<p class="version">версия 0.7.82 — GitHub Pages</p>
 
-<script src="app.js?v=0.7.81"></script>
+<script src="app.js?v=0.7.82"></script>
 </body>
 </html>
