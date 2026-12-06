@@ -99,6 +99,7 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
 .dep-label-note{font-size:11px;color:#8a8f86;font-weight:400}
 
 /* ---------- Тёмная тема ---------- */
+html[data-theme=dark]{background:#14171a;color:#e6e4df}
 html[data-theme=dark] body{background:#14171a;color:#e6e4df}
 html[data-theme=dark] h1,html[data-theme=dark] strong{color:#f2f0ec}
 html[data-theme=dark] .sub,html[data-theme=dark] .muted,
@@ -298,15 +299,7 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
     <select id="filterCategory"></select>
 </div>
   <div id="entries"><div class="empty">Пока записей нет.</div></div>
-  <div class="actions">
-    <button class="btn-secondary" type="button" id="export">Скачать CSV</button>
-    <button class="btn-secondary" type="button" id="backup">Резервная копия</button>
-  </div>
-  <details style="margin-top:10px">
-    <summary class="muted" style="cursor:pointer">Восстановить из резервной копии</summary>
-    <label for="restore" style="margin:10px 0 6px">Выбери файл копии</label>
-    <input id="restore" type="file" accept="application/json,.json">
-  </details>
+  
   <p class="muted" style="margin-bottom:0">Записи хранятся на устройстве и дублируются в Google Таблицу «Финансы».</p>
 </section>
 
@@ -319,6 +312,20 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   <p class="muted" style="margin:0 0 10px">Идеи и планы по развитию приложения. Сохраняется автоматически.</p>
   <textarea id="notesField" maxlength="2000" placeholder="Например: добавить кнопку уведомлений"></textarea>
   <div class="muted" id="noteStatus" style="margin-top:6px;min-height:18px"></div>
+</section>
+
+<section class="panel">
+  <strong style="display:block;margin-bottom:6px">Данные и резервные копии</strong>
+  <p class="muted" style="margin:0 0 10px">Экспорт в CSV, полная копия всех данных и восстановление из файла.</p>
+  <div class="actions">
+    <button class="btn-secondary" type="button" id="export">Скачать CSV</button>
+    <button class="btn-secondary" type="button" id="backup">Резервная копия</button>
+  </div>
+  <details style="margin-top:10px">
+    <summary class="muted" style="cursor:pointer">Восстановить из резервной копии</summary>
+    <label for="restore" style="margin:10px 0 6px">Выбери файл копии</label>
+    <input id="restore" type="file" accept="application/json,.json">
+  </details>
 </section>
 
 </div><!-- /pageSettings -->
@@ -462,7 +469,7 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   <div id="actErr"></div>
 </form>
 
-<p class="version">версия 0.8.01 — GitHub Pages</p>
+<p class="version">версия 0.8.02 — GitHub Pages</p>
 
 <nav class="bottom-nav">
   <button data-page="Home" class="active"><span class="ic">🏠</span><span>Главная</span></button>
@@ -471,7 +478,7 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   <button data-page="Settings"><span class="ic">⚙️</span><span>Настройки</span></button>
 </nav>
 
-<script src="app.js?v=0.8.01"></script>
+<script src="app.js?v=0.8.02"></script>
   
 </body>
 </html>
