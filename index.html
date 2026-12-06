@@ -287,8 +287,8 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
 
 <section class="panel">
   <div class="row"><strong>Записи за выбранный месяц</strong><span class="muted" id="count">0 записей</span></div>
-  <div class="filters">
-    <input id="opsMonth" type="month">
+  <input id="opsMonth" type="month" style="margin-top:12px">
+<div class="filters">
     <select id="filterKind">
       <option value="all">Все типы</option>
       <option value="expense">Расходы</option>
@@ -296,7 +296,7 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
       <option value="reserve">Резервы</option>
     </select>
     <select id="filterCategory"></select>
-  </div>
+</div>
   <div id="entries"><div class="empty">Пока записей нет.</div></div>
   <div class="actions">
     <button class="btn-secondary" type="button" id="export">Скачать CSV</button>
