@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.8.12';
+  var VERSION='0.8.22';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -811,30 +811,29 @@
     var html='';
     regulars.forEach(function(r){
       html+='<div class="reg-row"><div style="min-width:0"><div class="entry-title">'+safe(r.name)+'</div>'
-        +'<div class="entry-meta">'+money(r.amount)+' · '+r.day+'-е число · '+safe(r.category)+'</div></div>'
+        +'<div class="entry-meta">'+money(r.amount)+' · '+r.day+'-е число</div></div>'
         +'<button class="btn-danger" type="button" data-regdel="'+r.id+'" title="Удалить">✕</button></div>';
     });
     el('regList').innerHTML=html||'<div class="empty">Список пуст — добавь первую регулярную трату.</div>';
   }
 
-  el('regCategory').innerHTML=CATS_EXPENSE.map(function(c){return '<option>'+safe(c)+'</option>';}).join('');
-
   el('regForm').addEventListener('submit',function(e){
-    e.preventDefault();
-    var name=el('regName').value.trim();
-    var amount=Number(el('regAmount').value);
-    var day=Math.floor(Number(el('regDay').value));
-    var cat=el('regCategory').value;
-    if(!name){el('message').textContent='Укажи название.';return;}
-    if(!isFinite(amount)||amount<=0){el('message').textContent='Введи сумму больше нуля.';return;}
-    if(!isFinite(day)||day<1||day>31){el('message').textContent='День списания — от 1 до 31.';return;}
-    regulars.push({id:newId(),name:name,amount:amount,day:day,category:cat});
-    persistRegulars();
-    renderRegulars();
-    renderBell();
-    el('regName').value='';el('regAmount').value='';el('regDay').value='';
-    el('message').textContent='Добавлено в регулярные траты.';
-  });
+  e.preventDefault();
+  var name=el('regName').value.trim();
+  var amount=Number(el('regAmount').value);
+  var day=Math.floor(Number(el('regDay').value));
+  if(!name){el('message').textContent='Укажи название.';return;}
+  if(!isFinite(amount)||amount<=0){el('message').textContent='Введи сумму больше нуля.';return;}
+  if(!isFinite(day)||day<1||day>31){el('message').textContent='День списания — от 1 до 31.';return;}
+  var rec={id:newId(),name:name,amount:amount,day:day};
+  regulars.push(rec);
+  persistRegulars();
+  postToSheet({token:SECRET,action:'regAdd',id:rec.id,name:rec.name,amount:rec.amount,day:rec.day});
+  renderRegulars();
+  renderBell();
+  el('regName').value='';el('regAmount').value='';el('regDay').value='';
+  el('message').textContent='Добавлено в регулярные траты.';
+});
 
   el('regList').addEventListener('click',function(e){
     var b=e.target.closest('[data-regdel]');
@@ -846,6 +845,7 @@
     if(!confirm('Удалить «'+r.name+'» из регулярных трат?'))return;
     regulars=regulars.filter(function(z){return Number(z.id)!==id;});
     persistRegulars();
+    postToSheet({token:SECRET,action:'regDelete',id:id});
     renderRegulars();
     renderBell();
   });
@@ -1317,8 +1317,8 @@
 
   // ---------- Резервная копия ----------
   el('backup').addEventListener('click',function(){
-    var payload=JSON.stringify({version:VERSION,saved:new Date().toISOString(),records:records,
-      note:el('notesField').value,deposits:deposits,investments:investments},null,2);
+var payload=JSON.stringify({version:VERSION,saved:new Date().toISOString(),records:records,
+  note:el('notesField').value,deposits:deposits,investments:investments,regulars:regulars},null,2);
     download(payload,'finance-backup-'+localDate(new Date())+'.json','application/json');
   });
 
@@ -1350,6 +1350,17 @@
           var last=investments.slice().sort(function(a,b){return String(a.at).localeCompare(String(b.at));}).pop();
             postToSheet({token:SECRET,action:'invAdd',id:Number(last.id)||newId(),currentBalance:Number(last.balance)||0,lastUpdated:last.at});
         }
+        if(Array.isArray(data.regulars)){
+  regulars=data.regulars.map(function(r){
+    return {id:Number(r.id)||newId(),name:String(r.name||''),amount:Number(r.amount)||0,day:Math.min(31,Math.max(1,Number(r.day)||1))};
+  }).filter(function(r){return r.name&&r.amount>0;});
+  persistRegulars();
+  regulars.forEach(function(r){
+    postToSheet({token:SECRET,action:'regAdd',id:r.id,name:r.name,amount:r.amount,day:r.day});
+  });
+  renderRegulars();
+  renderBell();
+}
         render();
         renderReserves();
         if(typeof data.note==='string'){
@@ -1357,7 +1368,7 @@
           noteLocalSave(data.note);
           noteSend(data.note);
         }
-        el('message').textContent='Восстановлено записей: '+records.length+', вкладов: '+deposits.length+'.';
+        el('message').textContent='Восстановлено записей: '+records.length+', вкладов: '+deposits.length+', регулярных трат: '+regulars.length+'.';
       }catch(err){
         el('message').textContent='Не удалось прочитать файл копии.';
       }
@@ -1454,6 +1465,14 @@ document.querySelectorAll('.bottom-nav button').forEach(function(b){
         render();
         applyDepositsFromServer(data.deposits);
         applyInvestmentsFromServer(data.investments);
+        if(Array.isArray(data.regulars)){
+          regulars=data.regulars.map(function(r){
+            return {id:Number(r.id),name:String(r.name),amount:Number(r.amount),day:Number(r.day)};
+          });
+          persistRegulars();
+          renderRegulars();
+          renderBell();
+        }
         renderReserves();
         el('message').textContent='Загружено из таблицы: '+fresh.length+' записей, вкладов: '+deposits.length+'.';
         if(typeof data.note==='string'){
