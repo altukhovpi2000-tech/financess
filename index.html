@@ -175,13 +175,8 @@ html[data-theme=dark] #message{color:#7fb08a}
 <p class="alert-line" id="depositAlert"></p>
 <p class="sub">Записывай поступления и траты — они сохраняются на устройстве и уходят в облачную Таблицу.</p>
 
-<div class="tabs">
-  <button type="button" class="tab-btn active" id="tabFinance">Финансы</button>
-  <button type="button" class="tab-btn" id="tabReserves">Резервы</button>
-</div>
-
 <!-- ==================== СТРАНИЦА «ФИНАНСЫ» ==================== -->
-<div id="pageFinance">
+<div id="pageHome">
 
 <section class="panel">
   <div class="row"><strong>Сводка за месяц</strong><input id="month" type="month" style="max-width:180px;flex-shrink:0"></div>
@@ -233,6 +228,10 @@ html[data-theme=dark] #message{color:#7fb08a}
   <div id="message" aria-live="polite"></div>
 </section>
 
+</div><!-- /pageHome -->
+
+<div id="pageOps" style="display:none">
+
 <section class="panel" id="editPanel" style="display:none">
   <strong style="display:block;margin-bottom:6px">Редактировать запись</strong>
   <form id="editForm">
@@ -267,6 +266,7 @@ html[data-theme=dark] #message{color:#7fb08a}
 <section class="panel">
   <div class="row"><strong>Записи за выбранный месяц</strong><span class="muted" id="count">0 записей</span></div>
   <div class="filters">
+    <input id="opsMonth" type="month">
     <select id="filterKind">
       <option value="all">Все типы</option>
       <option value="expense">Расходы</option>
@@ -288,6 +288,10 @@ html[data-theme=dark] #message{color:#7fb08a}
   <p class="muted" style="margin-bottom:0">Записи хранятся на устройстве и дублируются в Google Таблицу «Финансы».</p>
 </section>
 
+</div><!-- /pageOps -->
+
+<div id="pageSettings" style="display:none">
+  
 <section class="panel">
   <strong style="display:block;margin-bottom:6px">Заметки</strong>
   <p class="muted" style="margin:0 0 10px">Идеи и планы по развитию приложения. Сохраняется автоматически.</p>
@@ -295,7 +299,7 @@ html[data-theme=dark] #message{color:#7fb08a}
   <div class="muted" id="noteStatus" style="margin-top:6px;min-height:18px"></div>
 </section>
 
-</div><!-- /pageFinance -->
+</div><!-- /pageSettings -->
 
 <!-- ==================== СТРАНИЦА «РЕЗЕРВЫ» ==================== -->
 <div id="pageReserves" style="display:none">
@@ -436,8 +440,16 @@ html[data-theme=dark] #message{color:#7fb08a}
   <div id="actErr"></div>
 </form>
 
-<p class="version">версия 0.7.99 — GitHub Pages</p>
+<p class="version">версия 0.8.0 — GitHub Pages</p>
+
+<nav class="bottom-nav">
+  <button data-page="Home" class="active">🏠 Главная</button>
+  <button data-page="Ops">📋 Операции</button>
+  <button data-page="Reserves">🏦 Резервы</button>
+  <button data-page="Settings">⚙️ Настройки</button>
+</nav>
 
 <script src="app.js?v=0.7.99"></script>
+  
 </body>
 </html>
