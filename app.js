@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.9.34';
+  var VERSION='0.10.00';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -1232,12 +1232,29 @@ el('schedLockBtn').addEventListener('click',function(){
     renderEditCats();
   });
 
-  // ---------- Список записей ----------
+  function renderRecent(){
+    var box=el('recentList');
+    if(!box)return;
+    var last=records.slice().sort(function(a,b){return b.date.localeCompare(a.date)||b.id-a.id;}).slice(0,2);//----Количество выводимых операций на ГЭ
+    if(!last.length){box.innerHTML='<div class="empty">Записей пока нет — жми плюс внизу.</div>';return;}
+    var html='';
+    last.forEach(function(r){
+      var label=r.kind==='income'?'Доход':(r.kind==='reserve'?'Резерв':'Расход');
+      var sign=r.kind==='expense'?'−':'+';
+      html+='<div class="entry"><div class="row">'
+        +'<div style="min-width:0"><div class="entry-title">'+safe(r.category)+(r.note?' — '+safe(r.note):'')+'</div>'
+        +'<div class="entry-meta">'+safe(humanDate(r.date))+' · '+label+'</div></div>'
+        +'<span class="amount">'+sign+money(r.amount)+'</span></div></div>';
+    });
+    box.innerHTML=html;
+  }
+  
+    // ---------- Список записей ----------
   function render(){
+    renderRecent();
     var m=el('month').value;
     var fk=el('filterKind').value;
     var fc=el('filterCategory').value;
-
     var monthList=records.filter(function(r){return r.date.slice(0,7)===m;});
     monthList.sort(function(a,b){return b.date.localeCompare(a.date)||b.id-a.id;});
 
@@ -1578,7 +1595,14 @@ function showTab(t){
   if(name==='Reserves')renderReserves();
 }
 document.querySelectorAll('.bottom-nav button').forEach(function(b){
+  if(!b.dataset.page)return;
   b.addEventListener('click',function(){ showTab(b.dataset.page); });
+});
+el('navAdd').addEventListener('click',function(){
+  showTab('Ops');
+  setTimeout(function(){var f=el('form');if(f)f.scrollIntoView({behavior:'smooth',block:'start'});},60);
+});
+el('allOpsLink').addEventListener('click',function(){showTab('Ops');});
 });
 
     // ---------- Свайпы между страницами ----------
