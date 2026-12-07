@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.9.33';
+  var VERSION='0.9.34';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -858,8 +858,7 @@ if(typeof sched.start!=='string'){sched.start='';}
 if(!sched.ex||typeof sched.ex!=='object'){sched.ex={};}
 
 var LOCK_KEY='my-sched-lock-v1';
-var schedLock=false;
-try{schedLock=localStorage.getItem(LOCK_KEY)==='1';}catch(e){schedLock=false;}
+var schedLock=true; // замок всегда включён при открытии приложения
 function persistLock(){try{localStorage.setItem(LOCK_KEY,schedLock?'1':'0');}catch(e){}}
 function applyLockUI(){
   var b=el('schedLockBtn');
@@ -1477,7 +1476,7 @@ el('schedLockBtn').addEventListener('click',function(){
   // ---------- Резервная копия ----------
   el('backup').addEventListener('click',function(){
 var payload=JSON.stringify({version:VERSION,saved:new Date().toISOString(),records:records,
-  note:el('notesField').value,deposits:deposits,investments:investments,regulars:regulars,sched:sched,schedLock:schedLock},null,2);
+  note:el('notesField').value,deposits:deposits,investments:investments,regulars:regulars,sched:sched},null,2);
     download(payload,'finance-backup-'+localDate(new Date())+'.json','application/json');
   });
 
@@ -1538,12 +1537,6 @@ var payload=JSON.stringify({version:VERSION,saved:new Date().toISOString(),recor
           renderSchedSettings();
         }
           
-        if(typeof data.schedLock==='boolean'){
-          schedLock=data.schedLock;
-          persistLock();
-          applyLockUI();
-        }
-
         render();
         renderReserves();
         if(typeof data.note==='string'){
