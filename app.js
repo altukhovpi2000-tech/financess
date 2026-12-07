@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.9.32';
+  var VERSION='0.9.33';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -951,6 +951,7 @@ el('calBody').addEventListener('click',function(e){
   postToSheet({token:SECRET,action:'schedDay',date:ds,hours:next});
   renderCalPanel();
   renderSchedSettings();
+  renderShiftBanner();
 });
 
 el('calBtn').addEventListener('click',function(){
