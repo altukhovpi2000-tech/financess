@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.9.10';
+  var VERSION='0.9.20';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -856,6 +856,16 @@ if(!sched||typeof sched!=='object'){sched={start:'',ex:{}};}
 if(typeof sched.start!=='string'){sched.start='';}
 if(!sched.ex||typeof sched.ex!=='object'){sched.ex={};}
 
+var LOCK_KEY='my-sched-lock-v1';
+var schedLock=false;
+try{schedLock=localStorage.getItem(LOCK_KEY)==='1';}catch(e){schedLock=false;}
+function persistLock(){try{localStorage.setItem(LOCK_KEY,schedLock?'1':'0');}catch(e){}}
+function applyLockUI(){
+  var b=el('schedLockBtn');
+  if(b)b.textContent=schedLock?'🔓 Разблокировать':'🔒 Заблокировать';
+  el('schedStart').disabled=schedLock;
+}
+  
 function persistSched(){
   try{localStorage.setItem(SCHED_KEY,JSON.stringify(sched));}catch(e){}
 }
@@ -894,6 +904,7 @@ function renderCalPanel(){
     var h=dayHours(ds);
     var cls='cal-cell '+(h===null?'cal-off':(h===11?'cal-full':(h===10?'cal-sh10':'cal-sh95')));
     if(ds===todayStr){cls+=' cal-today';}
+    if(schedLock){cls+=' cal-locked';}
     var label=h===null?'выходной':String(h).replace('.',',')+' ч, '+hoursLabel(h);
     html+='<div class="'+cls+'" data-calday="'+ds+'" title="'+label+'">'+d+'</div>';
   }
@@ -914,6 +925,7 @@ el('calBody').addEventListener('click',function(e){
   var c=e.target.closest('[data-calday]');
   if(!c)return;
   var ds=c.getAttribute('data-calday');
+  if(schedLock)return;
   if(!isWorkDay(ds))return;
   var cur=dayHours(ds);
   var next=cur===11?10:(cur===10?9.5:11);
@@ -944,6 +956,7 @@ function renderSchedSettings(){
 
 el('schedForm').addEventListener('submit',function(e){
   e.preventDefault();
+  if(schedLock){el('message').textContent='График заблокирован — сначала разблокируй.';return;}
   var v=el('schedStart').value;
   if(!isDateOk(v)){el('message').textContent='Укажи дату первой смены.';return;}
   sched.start=v;
@@ -956,11 +969,20 @@ el('schedExList').addEventListener('click',function(e){
   var b=e.target.closest('[data-schedel]');
   if(!b)return;
   var ds=b.getAttribute('data-schedel');
+  if(schedLock)return;
   delete sched.ex[ds];
   persistSched();
   postToSheet({token:SECRET,action:'schedDay',date:ds,hours:0});
   renderSchedSettings();
   if(el('calPanel').style.display==='block'){renderCalPanel();}
+});
+
+el('schedLockBtn').addEventListener('click',function(){
+  schedLock=!schedLock;
+  persistLock();
+  applyLockUI();
+  if(el('calPanel').style.display==='block'){renderCalPanel();}
+  el('message').textContent=schedLock?'Календарь заблокирован: тапы по дням и правки графика отключены.':'Календарь разблокирован.';
 });
   
   // ---------- Колокольчик ----------
@@ -1435,7 +1457,7 @@ el('schedExList').addEventListener('click',function(e){
   // ---------- Резервная копия ----------
   el('backup').addEventListener('click',function(){
 var payload=JSON.stringify({version:VERSION,saved:new Date().toISOString(),records:records,
-  note:el('notesField').value,deposits:deposits,investments:investments,regulars:regulars,sched:sched},null,2);
+  note:el('notesField').value,deposits:deposits,investments:investments,regulars:regulars,sched:sched,schedLock:schedLock},null,2);
     download(payload,'finance-backup-'+localDate(new Date())+'.json','application/json');
   });
 
@@ -1494,6 +1516,12 @@ var payload=JSON.stringify({version:VERSION,saved:new Date().toISOString(),recor
             postToSheet({token:SECRET,action:'schedDay',date:k,hours:exR[k]});
           });
           renderSchedSettings();
+        }
+          
+        if(typeof data.schedLock==='boolean'){
+          schedLock=data.schedLock;
+          persistLock();
+          applyLockUI();
         }
 
         render();
@@ -1659,11 +1687,12 @@ document.querySelectorAll('.bottom-nav button').forEach(function(b){
 
     el('titleH1').addEventListener('click',function(){location.reload();});
   
-  // ---------- Старт ----------
+    // ---------- Старт ----------
   fillFilterCategories();
   render();
   renderReserves();
   renderBell();
   renderSchedSettings();
+  applyLockUI();
   loadFromSheet(true);
 })();
