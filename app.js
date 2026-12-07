@@ -1603,7 +1603,6 @@ el('navAdd').addEventListener('click',function(){
   setTimeout(function(){var f=el('form');if(f)f.scrollIntoView({behavior:'smooth',block:'start'});},60);
 });
 el('allOpsLink').addEventListener('click',function(){showTab('Ops');});
-});
 
     // ---------- Свайпы между страницами ----------
   var PAGE_ORDER=['Home','Ops','Reserves','Settings'];
