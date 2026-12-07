@@ -223,6 +223,9 @@ html[data-theme=dark] .bottom-nav{
 }
 html[data-theme=dark] .bottom-nav button{color:#9aa0a6}
 html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
+.nav-plus{flex:0 0 58px;height:58px;width:58px;border-radius:50%;background:#263c31;color:#fff;font-size:30px;line-height:1;padding:0;margin-top:-28px;align-self:flex-start;box-shadow:0 6px 18px rgba(0,0,0,.25);border:3px solid #fff}
+html[data-theme=dark] .nav-plus{background:#3a5140;border-color:#22282d}
+
 
 </style>
 </head>
@@ -241,7 +244,6 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
 <div id="bellPanel"><div id="bellList"></div></div>
 <div id="calPanel"><div id="calBody"></div></div>
 <p class="alert-line" id="depositAlert"></p>
-<p class="sub">Записывай поступления и траты — они сохраняются на устройстве и уходят в облачную Таблицу.</p>
 
 <!-- ==================== СТРАНИЦА «ФИНАНСЫ» ==================== -->
 <div id="pageHome">
@@ -265,7 +267,11 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   <p class="muted" id="categoryTotals" style="margin:14px 0 0"></p>
 </section>
 
-<section class="panel">
+</div><!-- /pageHome -->
+
+<div id="pageOps" style="display:none">
+
+  <section class="panel">
   <strong style="display:block;margin-bottom:6px">Добавить запись</strong>
   <form id="form">
     <label for="date">Дата</label>
@@ -303,10 +309,6 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   </form>
   <div id="message" aria-live="polite"></div>
 </section>
-
-</div><!-- /pageHome -->
-
-<div id="pageOps" style="display:none">
 
 <section class="panel" id="editPanel" style="display:none">
   <strong style="display:block;margin-bottom:6px">Редактировать запись</strong>
@@ -354,6 +356,14 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   <div id="entries"><div class="empty">Пока записей нет.</div></div>
   
   <p class="muted" style="margin-bottom:0">Записи хранятся на устройстве и дублируются в Google Таблицу «Финансы».</p>
+</section>
+
+  <section class="panel">
+  <div class="row">
+    <strong>Последние операции</strong>
+    <button class="btn-mini" type="button" id="allOpsLink">Все операции →</button>
+  </div>
+  <div id="recentList" style="margin-top:4px"></div>
 </section>
 
 </div><!-- /pageOps -->
@@ -554,16 +564,17 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   <div id="actErr"></div>
 </form>
 
-<p class="version">версия 0.9.34 — GitHub Pages</p>
+<p class="version">версия 0.10.00 — GitHub Pages</p>
 
 <nav class="bottom-nav">
   <button data-page="Home" class="active"><span class="ic">🏠</span><span>Главная</span></button>
   <button data-page="Ops"><span class="ic">📋</span><span>Операции</span></button>
+  <button type="button" class="nav-plus" id="navAdd" aria-label="Добавить запись">+</button>
   <button data-page="Reserves"><span class="ic">🏦</span><span>Резервы</span></button>
   <button data-page="Settings"><span class="ic">⚙️</span><span>Настройки</span></button>
 </nav>
 
-<script src="app.js?v=0.9.34"></script>
+<script src="app.js?v=0.10.00"></script>
   
 </body>
 </html>
