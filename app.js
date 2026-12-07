@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.9.00';
+  var VERSION='0.9.10';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -906,6 +906,7 @@ function renderCalPanel(){
 }
 
 el('calBody').addEventListener('click',function(e){
+  e.stopPropagation();
   var p=e.target.closest('#calPrev');
   if(p){calM--;if(calM<0){calM=11;calY--;}renderCalPanel();return;}
   var n=e.target.closest('#calNext');
