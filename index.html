@@ -77,6 +77,28 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
   width:min(340px,calc(100% - 28px));max-height:70vh;overflow-y:auto;
   background:#fff;border:1px solid #e5e7e1;border-radius:16px;
   padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:60}
+/* Календарь */
+#calPanel{display:none;position:fixed;top:66px;right:14px;left:auto;
+  width:min(340px,calc(100% - 28px));max-height:75vh;overflow-y:auto;
+  background:#fff;border:1px solid #e5e7e1;border-radius:16px;
+  padding:12px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);z-index:60}
+.cal-nav{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-wd{text-align:center;font-size:11px;color:#686d66;font-weight:700}
+.cal-cell{border-radius:8px;text-align:center;padding:8px 0;font-size:13px;cursor:pointer}
+.cal-empty{cursor:default}
+.cal-off{background:#eceee9;color:#8a8f86;cursor:default}
+.cal-full{background:#e6f3e9;color:#2c6e3f;font-weight:700}
+.cal-sh10{background:#fdf6e0;color:#8a6d1a;font-weight:700}
+.cal-sh95{background:#eaf1fb;color:#2b4a8b;font-weight:700}
+.cal-today{outline:2px solid #263c31;outline-offset:-2px}
+.cal-legend{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:10px;font-size:11px;color:#686d66}
+.lg{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:4px;vertical-align:-2px}
+.lg-full{background:#c9e6cf}
+.lg-sh10{background:#f5e5b0}
+.lg-sh95{background:#bcd4f0}
+.lg-off{background:#e0e2dc}
+
 .bell-item{padding:8px 0;border-top:1px solid #eceee9;font-size:14px;cursor:pointer}
 .alert-line{min-height:0;color:#9d3027;font-size:13px;margin:0 0 14px}
 /* Вклады */
@@ -145,6 +167,13 @@ html[data-theme=dark] .day-pill.p-red{background:#3a201d;color:#e08f85}
 html[data-theme=dark] .day-pill.p-yellow{background:#332b18;color:#e0c26a}
 html[data-theme=dark] .day-pill.p-green{background:#1f2e1f;color:#9fd89b}
 html[data-theme=dark] #bellPanel{background:#1e2327;border-color:#2c3338}
+html[data-theme=dark] #calPanel{background:#1e2327;border-color:#2c3338}
+html[data-theme=dark] .cal-wd,html[data-theme=dark] .cal-legend{color:#9aa0a6}
+html[data-theme=dark] .cal-off{background:#16191c;color:#6b7178}
+html[data-theme=dark] .cal-full{background:#1f2e1f;color:#9fd89b}
+html[data-theme=dark] .cal-sh10{background:#332b18;color:#e0c26a}
+html[data-theme=dark] .cal-sh95{background:#22304a;color:#9db8e8}
+html[data-theme=dark] .cal-today{outline-color:#9fd89b}
 html[data-theme=dark] .bell-dot{border-color:#14171a}
 html[data-theme=dark] .alert-line{color:#e08f85}
 html[data-theme=dark] .dep-card{background:#1a1f23;border-color:#2c3338}
@@ -191,6 +220,7 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   <h1 id="titleH1" style="cursor:pointer" title="Нажми, чтобы обновить страницу">Мои финансы</h1>
   <span style="display:flex;align-items:center;gap:2px;flex-shrink:0">
     <span class="bell-wrap">
+      <button class="btn-icon" type="button" id="calBtn" title="Календарь смен" aria-label="Календарь смен">📅</button>
       <button class="btn-icon" type="button" id="bell" title="Напоминания" aria-label="Напоминания">🔔<span class="bell-dot" id="bellDot"></span></button>
     </span>
     <button class="btn-icon" type="button" id="themeBtn" title="Переключить тему" aria-label="Переключить тему">☀</button>
@@ -198,6 +228,7 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   </span>
 </div>
 <div id="bellPanel"><div id="bellList"></div></div>
+<div id="calPanel"><div id="calBody"></div></div>
 <p class="alert-line" id="depositAlert"></p>
 <p class="sub">Записывай поступления и траты — они сохраняются на устройстве и уходят в облачную Таблицу.</p>
 
@@ -331,7 +362,18 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   </form>
   <div id="regList" style="margin-top:10px"></div>
 </section>
-  
+
+<section class="panel">
+  <strong style="display:block;margin-bottom:6px">График работы 2/2</strong>
+  <p class="muted" style="margin:0 0 10px">Укажи дату первой смены — 2 через 2 раскатается на год сам. Сокращённые дни отмечай тапом в календаре (📅 в шапке): 11 → 10 → 9,5.</p>
+  <form id="schedForm">
+    <label for="schedStart">Дата первой смены</label>
+    <input id="schedStart" type="date" required>
+    <button class="btn-primary" type="submit">Сохранить график</button>
+  </form>
+  <div id="schedExList" style="margin-top:10px"></div>
+</section>
+
 <section class="panel">
   <strong style="display:block;margin-bottom:6px">Данные и резервные копии</strong>
   <p class="muted" style="margin:0 0 10px">Экспорт в CSV, полная копия всех данных и восстановление из файла.</p>
@@ -487,7 +529,7 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   <div id="actErr"></div>
 </form>
 
-<p class="version">версия 0.8.22 — GitHub Pages</p>
+<p class="version">версия 0.9.00 — GitHub Pages</p>
 
 <nav class="bottom-nav">
   <button data-page="Home" class="active"><span class="ic">🏠</span><span>Главная</span></button>
@@ -496,7 +538,7 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   <button data-page="Settings"><span class="ic">⚙️</span><span>Настройки</span></button>
 </nav>
 
-<script src="app.js?v=0.8.22"></script>
+<script src="app.js?v=0.9.00"></script>
   
 </body>
 </html>
