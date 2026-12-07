@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.9.20';
+  var VERSION='0.9.21';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -904,7 +904,6 @@ function renderCalPanel(){
     var h=dayHours(ds);
     var cls='cal-cell '+(h===null?'cal-off':(h===11?'cal-full':(h===10?'cal-sh10':'cal-sh95')));
     if(ds===todayStr){cls+=' cal-today';}
-    if(schedLock){cls+=' cal-locked';}
     var label=h===null?'выходной':String(h).replace('.',',')+' ч, '+hoursLabel(h);
     html+='<div class="'+cls+'" data-calday="'+ds+'" title="'+label+'">'+d+'</div>';
   }
