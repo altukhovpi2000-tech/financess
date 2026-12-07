@@ -93,6 +93,12 @@ button{cursor:pointer;border:0;border-radius:12px;font-weight:600;font-size:16px
 .cal-sh95{background:#eaf1fb;color:#2b4a8b;font-weight:700}
 .cal-today{outline:2px solid #263c31;outline-offset:-2px}
 #schedStart:disabled{opacity:.5;background:#f0f1ec}
+#bellPanel,#calPanel{border:1.5px solid #263c31}
+.sb-text{font-size:18px;font-weight:700}
+.sb-full{background:#2c6e3f}
+.sb-10{background:#8a6d1a}
+.sb-95{background:#2b4a8b}
+.sb-off{background:#8a8f86}
 .cal-legend{display:flex;flex-wrap:wrap;gap:8px 12px;margin-top:10px;font-size:11px;color:#686d66}
 .lg{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:4px;vertical-align:-2px}
 .lg-full{background:#c9e6cf}
@@ -173,6 +179,11 @@ html[data-theme=dark] .cal-full{background:#1f2e1f;color:#9fd89b}
 html[data-theme=dark] .cal-sh10{background:#332b18;color:#e0c26a}
 html[data-theme=dark] .cal-sh95{background:#22304a;color:#9db8e8}
 html[data-theme=dark] .cal-today{outline-color:#9fd89b}
+html[data-theme=dark] #bellPanel,html[data-theme=dark] #calPanel{border:1.5px solid #5a7a66;box-shadow:0 10px 30px rgba(0,0,0,.55),0 0 0 1px rgba(159,216,155,.14)}
+html[data-theme=dark] .sb-full{background:#9fd89b}
+html[data-theme=dark] .sb-10{background:#e0c26a}
+html[data-theme=dark] .sb-95{background:#9db8e8}
+html[data-theme=dark] .sb-off{background:#6b7178}
 html[data-theme=deep-dark] #schedStart:disabled{opacity:.5;background:#16191c}
 html[data-theme=dark] .bell-dot{border-color:#14171a}
 html[data-theme=dark] .alert-line{color:#e08f85}
@@ -234,6 +245,14 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
 
 <!-- ==================== СТРАНИЦА «ФИНАНСЫ» ==================== -->
 <div id="pageHome">
+
+<section class="panel" id="shiftBanner" style="display:none">
+  <div class="row" style="gap:12px">
+    <span class="sb-dot" style="width:14px;height:14px;border-radius:50%;flex-shrink:0"></span>
+    <span class="sb-text" id="shiftBannerText"></span>
+  </div>
+</section>
+
 
 <section class="panel">
   <div class="row"><strong>Сводка за месяц</strong><input id="month" type="month" style="max-width:180px;flex-shrink:0"></div>
@@ -535,7 +554,7 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   <div id="actErr"></div>
 </form>
 
-<p class="version">версия 0.9.21 — GitHub Pages</p>
+<p class="version">версия 0.9.32 — GitHub Pages</p>
 
 <nav class="bottom-nav">
   <button data-page="Home" class="active"><span class="ic">🏠</span><span>Главная</span></button>
@@ -544,7 +563,7 @@ html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
   <button data-page="Settings"><span class="ic">⚙️</span><span>Настройки</span></button>
 </nav>
 
-<script src="app.js?v=0.9.21"></script>
+<script src="app.js?v=0.9.32"></script>
   
 </body>
 </html>
