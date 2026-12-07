@@ -223,8 +223,8 @@ html[data-theme=dark] .bottom-nav{
 }
 html[data-theme=dark] .bottom-nav button{color:#9aa0a6}
 html[data-theme=dark] .bottom-nav button.active{color:#9fd89b}
-.bottom-nav button.nav-plus{flex:0 0 60px;height:60px;width:60px;border-radius:50%;background:#263c31;color:#fff;font-size:36px;font-weight:300;line-height:1;padding:0;margin-top:-30px;align-self:flex-start;box-shadow:0 6px 18px rgba(0,0,0,.25);border:3px solid #fff;display:flex;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box}
-.bottom-nav button.nav-plus span{transform:translateY(-2px)}
+.bottom-nav button.nav-plus{flex:0 0 60px;height:60px;width:60px;border-radius:50%;background:#263c31;color:#fff;font-size:36px;font-weight:300;line-height:1;padding:0;margin-top:-30px;align-self:flex-start;box-shadow:0 6px 18px rgba(0,0,0,.25);border:3px solid #fff;display:flex;align-items:center;justify-content:center;overflow:hidden;box-sizing:border-box;position:relative}
+.bottom-nav button.nav-plus span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
 html[data-theme=dark] .bottom-nav button.nav-plus{background:#3a5140;border-color:#22282d}
 
 </style>
@@ -564,7 +564,7 @@ html[data-theme=dark] .bottom-nav button.nav-plus{background:#3a5140;border-colo
   <div id="actErr"></div>
 </form>
 
-<p class="version">версия 0.10.02 — GitHub Pages</p>
+<p class="version">версия 0.10.04 — GitHub Pages</p>
 
 <nav class="bottom-nav">
   <button data-page="Home" class="active"><span class="ic">🏠</span><span>Главная</span></button>
@@ -574,7 +574,7 @@ html[data-theme=dark] .bottom-nav button.nav-plus{background:#3a5140;border-colo
   <button data-page="Settings"><span class="ic">⚙️</span><span>Настройки</span></button>
 </nav>
 
-<script src="app.js?v=0.10.02"></script>
+<script src="app.js?v=0.10.04"></script>
   
 </body>
 </html>
