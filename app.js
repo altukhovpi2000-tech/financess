@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.8.22';
+  var VERSION='0.9.00';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -550,8 +550,6 @@
       if(!isDateOk(nc)||nc<=d)return bad('Новая дата закрытия должна быть позже даты пролонгации.');
       var w=Number(el('actWithdraw').value)||0;
       if(w<0)return bad('Сумма снятия не может быть отрицательной.');
-      var w=Number(el('actWithdraw').value)||0;
-      if(w<0)return bad('Сумма снятия не может быть отрицательной.');
       var a=depAccruedTo(dep,d);
       if(w>a+0.01)return bad('К снятию на дату пролонгации: '+money(Math.max(0,a))+'.');
       if(w>a)w=a;
@@ -849,6 +847,120 @@
     renderRegulars();
     renderBell();
   });
+
+// ---------- График работы 2/2 и календарь ----------
+var SCHED_KEY='my-sched-v1';
+var sched={start:'',ex:{}};
+try{sched=JSON.parse(localStorage.getItem(SCHED_KEY)||'{}')||{};}catch(e){sched={};}
+if(!sched||typeof sched!=='object'){sched={start:'',ex:{}};}
+if(typeof sched.start!=='string'){sched.start='';}
+if(!sched.ex||typeof sched.ex!=='object'){sched.ex={};}
+
+function persistSched(){
+  try{localStorage.setItem(SCHED_KEY,JSON.stringify(sched));}catch(e){}
+}
+
+function isWorkDay(dateStr){
+  if(!isDateOk(sched.start))return false;
+  var diff=daysBetween(parseYMD(sched.start),parseYMD(dateStr));
+  if(diff<0)return false;
+  return (diff%4)<2;
+}
+
+function dayHours(dateStr){
+  if(!isWorkDay(dateStr))return null;
+  var ex=sched.ex[String(dateStr)];
+  return (ex===10||ex===9.5)?ex:11;
+}
+
+function hoursLabel(h){return h===11?'до 21:00':(h===10?'до 20:00':'до 19:30');}
+
+var calY=null,calM=null;
+
+function renderCalPanel(){
+  if(calY===null){calY=today.getFullYear();calM=today.getMonth();}
+  var todayStr=localDate(today);
+  var th=dayHours(todayStr);
+  var head='<div style="font-weight:700;margin-bottom:6px">'+(th===null?'Сегодня — выходной':'Сегодня смена '+hoursLabel(th))+'</div>';
+  var offset=(new Date(calY,calM,1).getDay()+6)%7;
+  var dim=new Date(calY,calM+1,0).getDate();
+  var html='<div class="cal-nav"><button class="btn-mini" type="button" id="calPrev">‹</button>'
+    +'<b>'+MONTHS[calM].charAt(0).toUpperCase()+MONTHS[calM].slice(1)+' '+calY+'</b>'
+    +'<button class="btn-mini" type="button" id="calNext">›</button></div><div class="cal-grid">';
+  ['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach(function(w){html+='<div class="cal-wd">'+w+'</div>';});
+  for(var i=0;i<offset;i++){html+='<div class="cal-cell cal-empty"></div>';}
+  for(var d=1;d<=dim;d++){
+    var ds=calY+'-'+String(calM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    var h=dayHours(ds);
+    var cls='cal-cell '+(h===null?'cal-off':(h===11?'cal-full':(h===10?'cal-sh10':'cal-sh95')));
+    if(ds===todayStr){cls+=' cal-today';}
+    var label=h===null?'выходной':String(h).replace('.',',')+' ч, '+hoursLabel(h);
+    html+='<div class="'+cls+'" data-calday="'+ds+'" title="'+label+'">'+d+'</div>';
+  }
+  html+='</div><div class="cal-legend">'
+    +'<span><i class="lg lg-full"></i>полный — 11 ч</span>'
+    +'<span><i class="lg lg-sh10"></i>10 ч</span>'
+    +'<span><i class="lg lg-sh95"></i>9,5 ч</span>'
+    +'<span><i class="lg lg-off"></i>выходной</span></div>';
+  el('calBody').innerHTML=head+html;
+}
+
+el('calBody').addEventListener('click',function(e){
+  var p=e.target.closest('#calPrev');
+  if(p){calM--;if(calM<0){calM=11;calY--;}renderCalPanel();return;}
+  var n=e.target.closest('#calNext');
+  if(n){calM++;if(calM>11){calM=0;calY++;}renderCalPanel();return;}
+  var c=e.target.closest('[data-calday]');
+  if(!c)return;
+  var ds=c.getAttribute('data-calday');
+  if(!isWorkDay(ds))return;
+  var cur=dayHours(ds);
+  var next=cur===11?10:(cur===10?9.5:11);
+  if(next===11){delete sched.ex[ds];}else{sched.ex[ds]=next;}
+  persistSched();
+  postToSheet({token:SECRET,action:'schedDay',date:ds,hours:next});
+  renderCalPanel();
+  renderSchedSettings();
+});
+
+el('calBtn').addEventListener('click',function(){
+  var p=el('calPanel');
+  var willOpen=p.style.display!=='block';
+  p.style.display=willOpen?'block':'none';
+  if(willOpen){calY=null;renderCalPanel();}
+});
+
+function renderSchedSettings(){
+  el('schedStart').value=sched.start||'';
+  var keys=Object.keys(sched.ex).sort();
+  var html='';
+  keys.forEach(function(k){
+    html+='<div class="reg-row"><div class="entry-meta">'+safe(humanDate(k))+' — '+String(sched.ex[k]).replace('.',',')+' ч ('+hoursLabel(sched.ex[k])+')</div>'
+      +'<button class="btn-danger" type="button" data-schedel="'+k+'" title="Убрать отметку">✕</button></div>';
+  });
+  el('schedExList').innerHTML=keys.length?html:'<div class="empty">Сокращённых дней пока не отмечено.</div>';
+}
+
+el('schedForm').addEventListener('submit',function(e){
+  e.preventDefault();
+  var v=el('schedStart').value;
+  if(!isDateOk(v)){el('message').textContent='Укажи дату первой смены.';return;}
+  sched.start=v;
+  persistSched();
+  postToSheet({token:SECRET,action:'schedSet',start:v});
+  el('message').textContent='График сохранён. Сокращённые дни отметь в календаре.';
+});
+
+el('schedExList').addEventListener('click',function(e){
+  var b=e.target.closest('[data-schedel]');
+  if(!b)return;
+  var ds=b.getAttribute('data-schedel');
+  delete sched.ex[ds];
+  persistSched();
+  postToSheet({token:SECRET,action:'schedDay',date:ds,hours:0});
+  renderSchedSettings();
+  if(el('calPanel').style.display==='block'){renderCalPanel();}
+});
   
   // ---------- Колокольчик ----------
   function overdueDeposits(){
@@ -900,11 +1012,15 @@
   });
 
     document.addEventListener('click',function(e){
-    var p=el('bellPanel');
-    if(p.style.display==='block'&&!e.target.closest('#bellPanel')&&!e.target.closest('#bell')){
-      p.style.display='none';
-    }
-  });
+  var p=el('bellPanel');
+  if(p.style.display==='block'&&!e.target.closest('#bellPanel')&&!e.target.closest('#bell')){
+    p.style.display='none';
+  }
+  var c=el('calPanel');
+  if(c.style.display==='block'&&!e.target.closest('#calPanel')&&!e.target.closest('#calBtn')){
+    c.style.display='none';
+  }
+});
 
   // ---------- Вклады: клики по кнопкам карточек ----------
   el('depList').addEventListener('click',function(e){
@@ -1318,7 +1434,7 @@
   // ---------- Резервная копия ----------
   el('backup').addEventListener('click',function(){
 var payload=JSON.stringify({version:VERSION,saved:new Date().toISOString(),records:records,
-  note:el('notesField').value,deposits:deposits,investments:investments,regulars:regulars},null,2);
+  note:el('notesField').value,deposits:deposits,investments:investments,regulars:regulars,sched:sched},null,2);
     download(payload,'finance-backup-'+localDate(new Date())+'.json','application/json');
   });
 
@@ -1361,6 +1477,24 @@ var payload=JSON.stringify({version:VERSION,saved:new Date().toISOString(),recor
   renderRegulars();
   renderBell();
 }
+        if(data.sched&&typeof data.sched==='object'){
+          var stR=isDateOk(data.sched.start)?data.sched.start:'';
+          var exR={};
+          Object.keys(data.sched.ex||{}).forEach(function(k){
+            if(isDateOk(k)){
+              var hR=Number(data.sched.ex[k]);
+              if(hR===10||hR===9.5)exR[k]=hR;
+            }
+          });
+          sched={start:stR,ex:exR};
+          persistSched();
+          if(stR)postToSheet({token:SECRET,action:'schedSet',start:stR});
+          Object.keys(exR).forEach(function(k){
+            postToSheet({token:SECRET,action:'schedDay',date:k,hours:exR[k]});
+          });
+          renderSchedSettings();
+        }
+
         render();
         renderReserves();
         if(typeof data.note==='string'){
@@ -1411,7 +1545,7 @@ document.querySelectorAll('.bottom-nav button').forEach(function(b){
   document.addEventListener('touchstart',function(e){
     var t=e.target;
     // не мешаем вводу в полях и выделению текста
-    touchOk=!(t.closest&&(t.closest('input,textarea,select')||t.closest('.entry,.dep-card,.cal-row,.bell-item')));
+    touchOk=!(t.closest&&(t.closest('input,textarea,select')||t.closest('.entry,.dep-card,.cal-row,.bell-item,.cal-cell')));
     touchX=e.touches[0].clientX;
     touchY=e.touches[0].clientY;
   },{passive:true});
@@ -1473,6 +1607,22 @@ document.querySelectorAll('.bottom-nav button').forEach(function(b){
           renderRegulars();
           renderBell();
         }
+                if(data.sched&&typeof data.sched==='object'){
+          var stSched=isDateOk(data.sched.start)?data.sched.start:'';
+          var exSched={};
+          if(data.sched.ex&&typeof data.sched.ex==='object'){
+            Object.keys(data.sched.ex).forEach(function(k){
+              if(isDateOk(k)){
+                var hh=Number(data.sched.ex[k]);
+                if(hh===10||hh===9.5)exSched[k]=hh;
+              }
+            });
+          }
+          sched={start:stSched,ex:exSched};
+          persistSched();
+          renderSchedSettings();
+          if(el('calPanel').style.display==='block'){renderCalPanel();}
+        }
         renderReserves();
         el('message').textContent='Загружено из таблицы: '+fresh.length+' записей, вкладов: '+deposits.length+'.';
         if(typeof data.note==='string'){
@@ -1513,5 +1663,6 @@ document.querySelectorAll('.bottom-nav button').forEach(function(b){
   render();
   renderReserves();
   renderBell();
+  renderSchedSettings();
   loadFromSheet(true);
 })();
