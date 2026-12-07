@@ -1,5 +1,5 @@
 (function(){
-  var VERSION='0.9.21';
+  var VERSION='0.9.32';
   var ENDPOINT='https://script.google.com/macros/s/AKfycbyPS6WBIB-y7VlY_MQYNRMFkTU2IOQpPYtxNJ3nhrApTXlqcmtFOKhWNfhw2AkSUkfDfw/exec';
   var SECRET='koshka-2026-tl48xq91';
   var KEY='my-expenses-v1';
@@ -462,6 +462,7 @@
     renderInvCard();
     renderBell();
     el('resTotal').textContent=money(depSum+savingsTotalAllTime()+invBalance());
+    renderShiftBanner();
   }
 
   // ---------- Вклады: модалка действий ----------
@@ -885,6 +886,23 @@ function dayHours(dateStr){
 
 function hoursLabel(h){return h===11?'до 21:00':(h===10?'до 20:00':'до 19:30');}
 
+function renderShiftBanner(){
+  var b=el('shiftBanner');
+  if(!b)return;
+  if(!isDateOk(sched.start)){b.style.display='none';return;}
+  var th=dayHours(localDate(today));
+  var dot=b.querySelector('.sb-dot');
+  if(th===null){
+    dot.className='sb-dot sb-off';
+    el('shiftBannerText').textContent='Сегодня выходной';
+  }else{
+    dot.className='sb-dot '+(th===11?'sb-full':(th===10?'sb-10':'sb-95'));
+    el('shiftBannerText').textContent='Сегодня смена — '+(th===11?'До 21:00':(th===10?'До 20:00':'До 19:30'));
+  }
+  b.style.display='block';
+}
+
+
 var calY=null,calM=null;
 
 function renderCalPanel(){
@@ -961,6 +979,7 @@ el('schedForm').addEventListener('submit',function(e){
   sched.start=v;
   persistSched();
   postToSheet({token:SECRET,action:'schedSet',start:v});
+  renderShiftBanner();
   el('message').textContent='График сохранён. Сокращённые дни отметь в календаре.';
 });
 
@@ -973,6 +992,7 @@ el('schedExList').addEventListener('click',function(e){
   persistSched();
   postToSheet({token:SECRET,action:'schedDay',date:ds,hours:0});
   renderSchedSettings();
+  renderShiftBanner();
   if(el('calPanel').style.display==='block'){renderCalPanel();}
 });
 
